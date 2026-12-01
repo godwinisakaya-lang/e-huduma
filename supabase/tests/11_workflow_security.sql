@@ -37,6 +37,7 @@ begin
     'consent', true, 'referral_code', 'KEVIN01'));
   perform test.ok(r ->> 'ref' ~ '^EHD-2026-[0-9]{6}$', 'ticket reference format EHD-YYYY-NNNNNN: ' || (r ->> 'ref'));
   perform test.set('t1', r ->> 'ref');
+  perform test.ok((public.get_tracked_ticket(r ->> 'tracking_token') ->> 'ref') = r ->> 'ref', 'submitter receives a short tracking session for immediate uploads/payment');
   r2 := public.submit_service_request(jsonb_build_object(
     'name', 'John Mwangi', 'phone', '+254 733 222 333', 'category_id', 'visa',
     'description', 'Help me with a UK visitor visa application please.', 'consent', true,

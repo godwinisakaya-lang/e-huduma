@@ -355,6 +355,7 @@ declare
   v_agent uuid;
   v_sla int := coalesce((public.setting('tickets.response_sla_hours') #>> '{}')::int, 24);
   v_ref_code text := upper(nullif(btrim(p ->> 'referral_code'), ''));
+  v_token text;
 begin
   -- Abuse protection
   perform private.check_rate_limit('submit:ip:' || private.client_ip(), 20, interval '1 hour');
@@ -449,8 +450,13 @@ begin
     if v_agent is not null then perform private.do_assign(v_ticket.id, v_agent, null, 'Automatic assignment', 'system'); end if;
   end if;
 
+  -- The submitter gets a 30-minute tracking session so they can upload documents and pay straight away.
+  v_token := encode(extensions.gen_random_bytes(32), 'hex');
+  insert into private.tracking_sessions (token_hash, ticket_id, expires_at)
+  values (private.hash_secret(v_token), v_ticket.id, now() + interval '30 minutes');
+
   return jsonb_build_object('ref', v_ticket.ref, 'status', v_status, 'assistance_fee', v_fee,
-                            'payment_required', v_status = 'Awaiting Payment');
+                            'payment_required', v_status = 'Awaiting Payment', 'tracking_token', v_token);
 end $$;
 
 -- ---------------------------------------------------------------------------

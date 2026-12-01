@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api, isDemoMode } from "../lib/db";
+import { api } from "../lib/api";
+import { isConfigured } from "../lib/db";
+import { useCatalogue } from "../lib/useCatalogue";
+import { ErrorNote } from "../components/ticket/TicketBits";
 import { useSeo } from "../lib/useSeo";
 import { PHONE_DISPLAY, buildPhone, isValidIntlPhone } from "../lib/contact";
 import { PLATFORMS } from "../data/countries";
@@ -9,16 +12,28 @@ import ConsultationFee, { CONSULT_FEE } from "../components/ConsultationFee";
 
 const ISSUES = ["Forgot password", "Lost access to recovery phone", "Lost access to recovery email", "Two-factor authentication problem", "Account verification trouble", "Suspicious login", "Security setup or assessment", "Other"];
 const STATES: Record<string, string> = { hacked: "Hacked", deleted: "Deleted", disabled: "Disabled", locked: "Locked" };
+// Picks the matching recovery service (each carries the fixed KSh 500 consultation fee, payable upfront).
+const PLATFORM_KEY: Record<string, string> = { "Gmail / Google": "gmail", "Outlook / Hotmail / Microsoft": "outlook", "Yahoo Mail": "yahoo", "iCloud / Apple": "icloud", "Facebook": "facebook", "Instagram": "instagram", "TikTok": "tiktok", "X (Twitter)": "x", "WhatsApp": "whatsapp" };
+export function recoveryServiceSlug(platform: string, state: string, slugs: Set<string>): string {
+  const k = PLATFORM_KEY[platform];
+  const tries = state === "Hacked" ? [`hacked-${k}-account-recovery-guidance`, `hacked-${k}-account-recovery`, `compromised-${k}-account-assistance`, k === "whatsapp" ? "whatsapp-account-compromise-assistance" : "", "securing-compromised-accounts"]
+    : state === "Deleted" ? [`deleted-${k}-account-recovery-guidance-where-still-eligible`, `deleted-${k}-account-recovery-guidance-where-supported`, "permanently-deleted-account-eligibility-assessment"]
+    : state === "Disabled" ? ["disabled-email-account-assistance", "suspended-social-media-account-appeal-guidance"]
+    : [`${k}-account-recovery-guidance`, `${k}-mail-account-recovery-guidance`, `${k}-email-recovery-guidance`, "account-verification-troubleshooting"];
+  return tries.find((t) => t && slugs.has(t)) ?? "account-verification-troubleshooting";
+}
+
 const SECRET = /password|passcode|\botp\b|\bpin\b|backup code|verification code|security answer|authenticator code|2fa code/i;
 
 export default function AccountRecovery() {
   useSeo("Email & Account Recovery", "Guided recovery for hacked, locked, deleted or disabled email and social accounts. We never ask for your password or codes.");
   const [params] = useSearchParams();
+  const { services } = useCatalogue();
   const initState = STATES[params.get("issue") || ""] || "Not sure";
   const [code, setCode] = useState("254");
   const [f, setF] = useState({ name: "", phone: "", account: "", email: "", platform: PLATFORMS[0][0], issue: ISSUES[0], state: initState, date: "", desc: params.get("s") ? `Service: ${params.get("s")}. ` : "", contact: "Phone call", consent: false, fee: false });
   const [e, setE] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false); const [fail, setFail] = useState(""); const [done, setDone] = useState<{ ref: string; link: string } | null>(null);
+  const [busy, setBusy] = useState(false); const [fail, setFail] = useState<unknown>(null); const [done, setDone] = useState<{ ref: string; link: string } | null>(null);
   const set = (k: string) => (ev: any) => setF({ ...f, [k]: ev.target.type === "checkbox" ? ev.target.checked : ev.target.value });
 
   async function submit(ev: FormEvent) {
@@ -33,12 +48,20 @@ export default function AccountRecovery() {
     if (!f.fee) er.fee = `Please confirm you understand the ${CONSULT_FEE} consultation fee.`;
     if (!f.consent) er.consent = "Please accept the data-handling notice.";
     setE(er); if (Object.keys(er).length) return;
-    setBusy(true); setFail("");
-    const message = [`Consultation fee ${CONSULT_FEE} acknowledged: yes (payable before consultation begins)`, `Account: ${f.account.trim()}`, `Platform: ${f.platform}`, `Issue: ${f.issue}`, `Account status: ${f.state}`, `Access lost around: ${f.date || "not stated"}`, "", f.desc.trim()].join("\n");
+    setBusy(true); setFail(null);
+    const recovery = services.filter((x) => x.categoryId === "recovery");
+    const named = recovery.find((x) => x.name === params.get("s"));
+    const svc = named ?? recovery.find((x) => x.slug === recoveryServiceSlug(f.platform, f.state, new Set(recovery.map((r) => r.slug))));
     try {
-      const ref = await api.createRequest({ name: f.name.trim(), phone: buildPhone(code, f.phone), email: f.email, county: "Not applicable", category: "Email & Account Recovery", service: `${f.platform}: ${f.state}`, subject: `${f.platform}: ${f.issue}`, message, contact: f.contact });
-      setDone({ ref, link: PLATFORMS.find((p) => p[0] === f.platform)?.[1] || "" });
-    } catch { setFail(`We could not save your request. Please call ${PHONE_DISPLAY} or message us on WhatsApp.`); }
+      const r = await api.submitRequest({
+        name: f.name.trim(), phone: buildPhone(code, f.phone), email: f.email.trim() || undefined, county: "Not applicable",
+        category_id: "recovery", service_id: svc?.id, subject: `${f.platform}: ${f.issue}`,
+        description: `Consultation fee ${CONSULT_FEE} acknowledged (payable before consultation begins).\n\n${f.desc.trim()}`,
+        preferred_contact: f.contact, consent: true, source: "account_recovery",
+        form_data: { account_identifier: f.account.trim(), platform: f.platform, issue_type: f.issue, account_state: f.state === "Not sure" ? "Not sure" : f.state, lost_access_date: f.date || undefined },
+      });
+      setDone({ ref: r.ref, link: PLATFORMS.find((p) => p[0] === f.platform)?.[1] || "" });
+    } catch (x) { setFail(x); }
     setBusy(false);
   }
 
@@ -47,9 +70,9 @@ export default function AccountRecovery() {
       <h2>Recovery request received</h2>
       <p>Your reference number is <b>{done.ref}</b>. Our team will contact you using your preferred method. Keep this number and your phone number to track the request.</p>
       {done.link && <p>You can start now on the official page: <a href={done.link} target="_blank" rel="noopener noreferrer">{done.link}</a></p>}
-      <p><b>Consultation fee:</b> {CONSULT_FEE}, payable before the consultation begins. Our team will send you the payment details when they contact you. Please pay only after we have confirmed them with you, and never share a PIN or password.</p>
+      <p><b>Consultation fee:</b> {CONSULT_FEE}, payable before the consultation begins. You can pay it securely by M-Pesa from your ticket page once online payments are switched on; otherwise our team will send you the official payment details. Never share your M-Pesa PIN or any password.</p>
       <p>Remember: we never ask for your password, codes or security answers, and recovery is never guaranteed.</p>
-      <Link className="btn" to="/track">Track my request</Link>
+      <Link className="btn" to={`/track?ref=${encodeURIComponent(done.ref)}`}>Track and pay the consultation fee</Link>
     </div></div></section>
   );
 
@@ -58,7 +81,7 @@ export default function AccountRecovery() {
       <h2>Email & Account Recovery</h2>
       <div className="warn"><b>Never type your password, OTP, authentication codes, backup codes or security answers here.</b> We do not need them, we will never ask for them, and we never log in to your account for you. All recovery uses the platform’s official process and is not guaranteed, especially for permanently deleted accounts.</div>
       <ConsultationFee />
-      {isDemoMode && <div className="warn">Demo mode: requests are saved in this browser only.</div>}
+      {!isConfigured && <div className="warn">Online requests are temporarily unavailable. Please call {PHONE_DISPLAY} or message us on WhatsApp.</div>}
       <form className="card" onSubmit={submit} noValidate>
         <div className="row">
           <div><label htmlFor="n">Full name</label><input id="n" value={f.name} onChange={set("name")} autoComplete="name" />{e.name && <div className="err">{e.name}</div>}</div>
@@ -82,7 +105,7 @@ export default function AccountRecovery() {
         {e.fee && <div className="err">{e.fee}</div>}
         <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400 }}><input type="checkbox" style={{ width: "auto", marginTop: 4 }} checked={f.consent} onChange={set("consent")} />I agree that EHUDUMA may use these details to handle my request under the Data Protection Act, 2019. I have not shared any password or code.</label>
         {e.consent && <div className="err">{e.consent}</div>}
-        {fail && <div className="err" style={{ fontSize: 14, marginTop: 12 }}>{fail}</div>}
+        <ErrorNote error={fail} />
         <div style={{ marginTop: 18 }}><button className="btn" disabled={busy}>{busy ? "Sending…" : "Send Recovery Request"}</button></div>
       </form>
       <div className="card" style={{ marginTop: 16 }}><h3>Official recovery links</h3>

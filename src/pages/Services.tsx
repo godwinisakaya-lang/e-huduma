@@ -3,6 +3,7 @@ import { useCatalogue } from "../lib/useCatalogue";
 import { useSeo } from "../lib/useSeo";
 import { requestPath, whatsapp } from "../lib/contact";
 import CategoryLogo from "../components/CategoryLogo";
+import { kes } from "../lib/api";
 
 export default function Services() {
   const { categories, services } = useCatalogue();
@@ -11,7 +12,7 @@ export default function Services() {
   const c = params.get("c") || "all";
   useSeo("All Services", "Browse KRA, eCitizen, NTSA, HELB, passport, business registration and other online government services in Kenya.");
   const set = (k: string, v: string) => { const n = new URLSearchParams(params); v ? n.set(k, v) : n.delete(k); setParams(n, { replace: true }); };
-  const list = services.filter((s) => {
+  const list = services.filter((s) => s.availability !== "unavailable").filter((s) => {
     const cat = categories.find((x) => x.id === s.categoryId);
     return (c === "all" || s.categoryId === c) && `${s.name} ${cat?.name} ${cat?.blurb}`.toLowerCase().includes(q.toLowerCase());
   });
@@ -28,11 +29,12 @@ export default function Services() {
       ) : (
         <div className="grid">
           {list.map((s) => {
-            const cat = categories.find((x) => x.id === s.categoryId)!;
+            const cat = categories.find((x) => x.id === s.categoryId);
+            if (!cat) return null;
             return (
               <div className="card" key={s.slug}>
                 <CategoryLogo categoryId={cat.id} height={48} /><h3>{s.name}</h3>
-                <p>{s.description || cat.name}. Assistance fee: request a quote.</p>
+                <p>{s.description || cat.name}. Assistance fee: {s.ehudumaFee != null ? kes(s.ehudumaFee) : "request a quote"}.</p>
                 <Link className="btn sm" to={requestPath(cat.id, s.name)}>Get Assistance</Link>{" "}
                 <Link className="btn sm ghost" to={`/services/${s.slug}`}>Details</Link>{" "}
                 <a className="btn sm" target="_blank" rel="noopener noreferrer" href={whatsapp(`Hello EHUDUMA, I need help with: ${s.name}`)}>WhatsApp</a>

@@ -1,80 +1,60 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { CustomService, RequestInput, RequestRecord, Status, TrackResult } from "./types";
-import { normalisePhone } from "./contact";
+import { errorMessage } from "./errors";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null;
-export const isDemoMode = !supabase;
 
-export interface Api {
-  createRequest(input: RequestInput): Promise<string>;
-  track(ref: string, phone: string): Promise<TrackResult | null>;
-  listRequests(): Promise<RequestRecord[]>;
-  updateRequest(ref: string, patch: { status: Status; comment: string; needs: string }): Promise<void>;
-  listServices(): Promise<CustomService[]>;
-  addService(s: Omit<CustomService, "id" | "active">): Promise<void>;
+/**
+ * There is no offline/demo fallback: if the backend is not configured the app says so
+ * instead of pretending to save customer data in the browser.
+ */
+export const isConfigured = Boolean(url && key);
+export const supabase: SupabaseClient = createClient(url || "https://not-configured.invalid", key || "not-configured", {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+});
+export const functionsUrl = (name: string) => `${(url || "").replace(/\/$/, "")}/functions/v1/${name}`;
+
+export class ApiError extends Error {
+  code: string;
+  constructor(code: string, message?: string) { super(message ?? errorMessage(code)); this.code = code; }
+}
+const NOT_CONFIGURED = () => new ApiError("NOT_CONFIGURED");
+
+/** Extracts our uppercase error code (e.g. RATE_LIMITED) from a PostgREST error. */
+export function toApiError(e: unknown): ApiError {
+  if (e instanceof ApiError) return e;
+  const err = e as { message?: string; code?: string; hint?: string } | null;
+  const msg = err?.message ?? "";
+  if (err?.code === "P0429" || /RATE_LIMITED/.test(msg)) return new ApiError("RATE_LIMITED");
+  const known = msg.match(/^[A-Z_]{4,40}(:[a-z_]+)?/)?.[0];
+  if (known) return new ApiError(known);
+  if (err?.code === "42501" || /permission denied|row-level security/i.test(msg)) return new ApiError("FORBIDDEN");
+  if (/Failed to fetch|NetworkError|network/i.test(msg)) return new ApiError("NETWORK");
+  return new ApiError("SERVER_ERROR");
 }
 
-const newRef = () => `EHD-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  if (!isConfigured) throw NOT_CONFIGURED();
+  const { data, error } = await supabase.rpc(fn, args ?? {});
+  if (error) throw toApiError(error);
+  return data as T;
+}
 
-/* ---------- Local demo mode: data lives in this browser only ---------- */
-const LS = "ehuduma-demo";
-const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(LS + k) || "") as T; } catch { return d; } };
-const write = (k: string, v: unknown) => localStorage.setItem(LS + k, JSON.stringify(v));
-
-const localApi: Api = {
-  async createRequest(input) {
-    const ref = newRef();
-    const rec: RequestRecord = { ...input, phone: normalisePhone(input.phone), ref, status: "Received", created: new Date().toISOString() };
-    write("requests", [rec, ...read<RequestRecord[]>("requests", [])]);
-    return ref;
-  },
-  async track(ref, phone) {
-    const r = read<RequestRecord[]>("requests", []).find((x) => x.ref === ref.toUpperCase() && x.phone === normalisePhone(phone));
-    return r ? { ref: r.ref, service: r.service, status: r.status, comment: r.comment, needs: r.needs, created: r.created, updated: r.updated } : null;
-  },
-  async listRequests() { return read<RequestRecord[]>("requests", []); },
-  async updateRequest(ref, patch) {
-    write("requests", read<RequestRecord[]>("requests", []).map((r) => (r.ref === ref ? { ...r, ...patch, updated: new Date().toISOString() } : r)));
-  },
-  async listServices() { return read<CustomService[]>("services", []).filter((s) => s.active); },
-  async addService(s) { write("services", [...read<CustomService[]>("services", []), { ...s, id: crypto.randomUUID(), active: true }]); },
-};
-
-/* ---------- Supabase mode ---------- */
-const sb = supabase!;
-const supaApi: Api = {
-  async createRequest(input) {
-    const ref = newRef();
-    const { error } = await sb.from("requests").insert({ ...input, phone: normalisePhone(input.phone), ref });
-    if (error) throw error;
-    return ref;
-  },
-  async track(ref, phone) {
-    const { data, error } = await sb.rpc("track_request", { p_ref: ref.toUpperCase(), p_phone: normalisePhone(phone) });
-    if (error) throw error;
-    const r = (data as any[] | null)?.[0];
-    return r ? { ref: r.ref, service: r.service, status: r.status, comment: r.comment ?? undefined, needs: r.needs ?? undefined, created: r.created_at, updated: r.updated_at ?? undefined } : null;
-  },
-  async listRequests() {
-    const { data, error } = await sb.from("requests").select("*").order("created_at", { ascending: false });
-    if (error) throw error;
-    return (data as any[]).map((r) => ({ ...r, created: r.created_at, updated: r.updated_at }));
-  },
-  async updateRequest(ref, patch) {
-    const { error } = await sb.from("requests").update({ ...patch, updated_at: new Date().toISOString() }).eq("ref", ref);
-    if (error) throw error;
-  },
-  async listServices() {
-    const { data, error } = await sb.from("services").select("*").eq("active", true);
-    if (error) throw error;
-    return (data as any[]).map((s) => ({ id: s.id, categoryId: s.category_id, name: s.name, description: s.description ?? "", active: s.active }));
-  },
-  async addService(s) {
-    const { error } = await sb.from("services").insert({ category_id: s.categoryId, name: s.name, description: s.description });
-    if (error) throw error;
-  },
-};
-
-export const api: Api = supabase ? supaApi : localApi;
+/** Calls an Edge Function as the current user (or anonymously). */
+export async function callFunction<T>(name: string, init: { method?: "GET" | "POST"; body?: unknown; form?: FormData; query?: Record<string, string>; trackingToken?: string | null }): Promise<T> {
+  if (!isConfigured) throw NOT_CONFIGURED();
+  const { data: s } = await supabase.auth.getSession();
+  const headers: Record<string, string> = { apikey: key! };
+  headers.Authorization = `Bearer ${s.session?.access_token ?? key}`;
+  if (init.trackingToken) headers["x-tracking-token"] = init.trackingToken;
+  let body: BodyInit | undefined;
+  if (init.form) body = init.form;
+  else if (init.body !== undefined) { body = JSON.stringify(init.body); headers["Content-Type"] = "application/json"; }
+  const q = init.query ? "?" + new URLSearchParams(init.query).toString() : "";
+  let r: Response;
+  try { r = await fetch(functionsUrl(name) + q, { method: init.method ?? "POST", headers, body }); }
+  catch { throw new ApiError("NETWORK"); }
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ApiError(out.error ?? "SERVER_ERROR", out.message);
+  return out as T;
+}

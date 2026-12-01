@@ -135,3 +135,42 @@ ul{padding-left:20px}
 .fee-box{background:#fff;border:2px solid var(--red);border-left:10px solid var(--red);border-radius:14px;padding:18px 20px;margin:0 0 16px}
 .fee-box h3{margin:0 0 8px}.fee-box p{margin:0 0 8px;font-size:14px;color:var(--ink)}
 .fee-note{font-size:14px;margin:0 0 8px;color:var(--ink)}
+
+/* ===== Platform upgrade: ticketing, portals and assistant. Uses only the existing palette and components. ===== */
+.tone-neutral{background:#fff;color:var(--black);border-color:var(--black)}
+.tone-action{background:var(--red);color:#fff;border-color:var(--red)}
+.tone-progress{background:rgba(0,102,0,.1);color:var(--green);border-color:var(--green)}
+.tone-done{background:var(--green);color:#fff;border-color:var(--green)}
+.tone-stopped{background:var(--black);color:#fff;border-color:var(--black)}
+.prio-high,.prio-urgent{background:var(--red);color:#fff;border-color:var(--red)}
+.steps-bar{display:flex;gap:4px;margin:12px 0 4px}.steps-bar span{flex:1;height:8px;border-radius:99px;background:rgba(0,0,0,.1)}
+.steps-bar span.on{background:var(--green)}.steps-bar span.now{background:var(--red)}
+.timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:3px solid var(--green)}
+.timeline li{position:relative;padding:0 0 16px 10px}.timeline li::before{content:"";position:absolute;left:-27px;top:4px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--green)}
+.timeline li.action::before{border-color:var(--red)}.timeline small{color:var(--mute);display:block}
+.thread{display:grid;gap:10px;margin-bottom:12px;max-height:420px;overflow:auto}
+.bubble{padding:10px 14px;border-radius:14px;max-width:85%;border:1px solid var(--line);background:#fff;font-size:15px;white-space:pre-wrap}
+.bubble.mine{justify-self:end;background:rgba(0,102,0,.08);border-color:var(--green)}.bubble.staff{border-left:4px solid var(--red)}
+.bubble small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}
+.kv{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:6px 14px;font-size:14px;margin:0}.kv dt{font-weight:600}.kv dd{margin:0;overflow-wrap:anywhere}
+.portal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:12px}.toolbar>*{flex:1 1 150px}.toolbar .btn{flex:0 0 auto}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:14px}
+tr.overdue td:first-child{border-left:4px solid var(--red)}
+.cols-2{display:grid;gap:16px;grid-template-columns:1.4fr 1fr;align-items:start}@media(max-width:900px){.cols-2{grid-template-columns:1fr}}
+.stack{display:grid;gap:16px}
+.how{counter-reset:how;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.how .card{position:relative;padding-top:44px;border-top:4px solid var(--green)}
+.how .card::before{counter-increment:how;content:counter(how);position:absolute;top:12px;left:20px;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font:700 14px/26px Sora;text-align:center}
+.track-strip{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--black);color:#fff;border-radius:16px;padding:16px 20px;border-left:8px solid var(--green)}
+.track-strip b{font-family:Sora}.track-strip input{flex:1 1 200px;max-width:280px}
+.stars{display:inline-flex;gap:2px}.stars button{background:none;border:0;font-size:24px;cursor:pointer;color:#bdbdbd;padding:0 2px}.stars button.on{color:var(--red)}
+.quote{font-size:15px;color:var(--ink);margin:0 0 8px}
+.chat{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:31;width:min(380px,calc(100vw - 32px));max-height:min(560px,70vh);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-top:5px solid var(--green);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.25)}
+.chat-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chat-body{flex:1;overflow:auto;padding:12px;display:grid;gap:8px;align-content:start}
+.chat form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}.chat form input{flex:1}
+.muted{color:var(--mute);font-size:13px}.right{text-align:right}.mt{margin-top:16px}.nowrap{white-space:nowrap}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:0;z-index:50;background:var(--black);color:#fff;padding:8px 14px}.skip:focus{left:8px}

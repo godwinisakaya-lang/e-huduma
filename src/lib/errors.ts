@@ -1,0 +1,57 @@
+import { PHONE_DISPLAY } from "./contact";
+
+const M: Record<string, string> = {
+  NOT_CONFIGURED: `Online requests are temporarily unavailable. Please call ${PHONE_DISPLAY} or message us on WhatsApp.`,
+  NETWORK: "We could not reach EHUDUMA. Check your internet connection and try again.",
+  RATE_LIMITED: "Too many attempts. Please wait a few minutes and try again.",
+  FORBIDDEN: "You do not have access to this.",
+  SERVER_ERROR: `Something went wrong on our side. Please try again, or call ${PHONE_DISPLAY}.`,
+  CONSENT_REQUIRED: "Please accept the data-handling notice.",
+  INVALID_NAME: "Enter your full name.",
+  INVALID_PHONE: "Enter a valid phone number. Kenya: 0712 345 678. Abroad: choose your country code.",
+  INVALID_EMAIL: "Enter a valid email address.",
+  INVALID_DESCRIPTION: "Describe what you need in at least 10 characters.",
+  SECRET_DETECTED: "For your safety, remove any password, PIN, OTP or code. We never need them.",
+  UNKNOWN_SERVICE: "That service is no longer available. Please choose another.",
+  SERVICE_UNAVAILABLE: "This service is temporarily unavailable. Please contact us.",
+  UNKNOWN_CATEGORY: "Please choose a valid category.",
+  ACCOUNT_RESTRICTED: `We cannot accept online requests from this number. Please call ${PHONE_DISPLAY}.`,
+  INVALID_CODE: "That code is not valid or has expired. Request a new one.",
+  SESSION_EXPIRED: "Your secure session has ended. Verify again to continue.",
+  INVALID_TRANSITION: "That status change is not allowed from the current status.",
+  FORBIDDEN_TRANSITION: "You are not allowed to make that status change.",
+  FEE_REQUIRED: "Set the assistance fee before requesting payment.",
+  SAME_STATUS: "The ticket already has that status.",
+  ALREADY_PAID: "This ticket has already been paid.",
+  PAYMENT_NOT_DUE: "No payment is due on this request.",
+  PAYMENTS_DISABLED: `Online M-Pesa payment is not switched on yet. Our team will send you payment details, or call ${PHONE_DISPLAY}.`,
+  INVALID_MPESA_PHONE: "Enter a Safaricom number, for example 0712 345 678.",
+  STK_REJECTED: "M-Pesa could not start the payment. Please try again.",
+  FILE_TOO_LARGE: "That file is too large.",
+  UNSUPPORTED_TYPE: "Only PDF, JPG and PNG files are accepted.",
+  TYPE_MISMATCH: "The file content does not match its type. Please upload a genuine PDF, JPG or PNG.",
+  UNSAFE_PDF: "That PDF contains active content and cannot be accepted. Please export or scan it again.",
+  MALWARE_DETECTED: "The file failed our security scan.",
+  EMPTY_FILE: "The file is empty.",
+  TICKET_CLOSED: "This request is closed. Contact support to reopen it.",
+  NOT_COMPLETED: "You can rate a request once it is completed.",
+  ALREADY_REVIEWED: "You have already rated this request.",
+  PHONE_NOT_VERIFIED: "Verify your phone number first.",
+  CANNOT_CANCEL: "This request can no longer be cancelled online. Contact support.",
+  LAST_ADMIN: "Appoint another administrator first.",
+  FOUR_EYES: "A different person must process this refund.",
+  REASON_REQUIRED: "Please give a reason.",
+  AGENT_NOT_IN_DEPARTMENT: "That agent is not in this ticket's department.",
+  AGENT_UNAVAILABLE: "That agent is not active.",
+  NOT_ASSIGNED: "This ticket is not assigned to you.",
+  INVALID_AMOUNT: "Enter a valid amount.",
+  NOT_REFUNDABLE: "This payment cannot be refunded.",
+  REFERENCE_REQUIRED: "Enter the M-Pesa reversal or B2C reference.",
+  ASSISTANT_UNAVAILABLE: "The assistant is unavailable right now. Please talk to an agent instead.",
+};
+
+export function errorMessage(code: string): string {
+  if (code.startsWith("MISSING_FIELD")) return "Please fill in all required fields.";
+  if (code.startsWith("INVALID_OPTION") || code.startsWith("INVALID_FIELD") || code.startsWith("FIELD_TOO_LONG")) return "Please check the service details you entered.";
+  return M[code] ?? M.SERVER_ERROR;
+}

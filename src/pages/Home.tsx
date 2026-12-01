@@ -8,13 +8,17 @@ import NeedCards from "../components/NeedCards";
 import AgencyLogos from "../components/AgencyLogos";
 import Showcase from "../components/Showcase";
 import Headset from "../components/Headset";
+import { HowItWorks, PopularServices, Testimonials, TrackShortcut, TrustSection } from "../components/HomeSections";
 
 export default function Home() {
   const { categories, services } = useCatalogue();
   const [q, setQ] = useState("");
   const nav = useNavigate();
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  useSeo("Ni Huduma Place Uko", "KRA services online, eCitizen assistance, NTSA, HELB, passport and business registration help anywhere in Kenya.");
+  useSeo("Ni Huduma Place Uko", "KRA services online, eCitizen assistance, NTSA, HELB, passport and business registration help anywhere in Kenya.", {
+    jsonLd: { "@context": "https://schema.org", "@type": "ProfessionalService", name: "EHUDUMA", slogan: "Ni Huduma Place Uko.", telephone: "+254748495299",
+      areaServed: "KE", url: typeof window !== "undefined" ? window.location.origin : undefined,
+      description: "Privately operated digital assistance for government and online services in Kenya." } });
   const sugg = useMemo(() => (q.trim().length > 2 ? suggest(q, services, categories) : []), [q, services, categories]);
   const go = () => (sugg[0] ? nav(requestPath(sugg[0].s.categoryId, sugg[0].s.name)) : nav(`/services${q ? `?q=${encodeURIComponent(q)}` : ""}`));
   return (
@@ -46,9 +50,14 @@ export default function Home() {
         </div>
       </div></div>
 
+      <TrackShortcut />
       <NeedCards />
+      <PopularServices categories={categories} services={services} />
       <Showcase categories={categories} />
+      <HowItWorks />
       <AgencyLogos />
+      <TrustSection />
+      <Testimonials />
 
       <section className="block" style={{ paddingTop: 0 }}><div className="wrap">
         <div className="busy">

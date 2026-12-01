@@ -1,36 +1,69 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { supabase } from "./db";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { isConfigured, rpc, supabase } from "./db";
+import type { Access } from "./types";
 
-interface AuthCtx { isStaff: boolean; ready: boolean; signIn(id: string, secret: string): Promise<string | null>; signOut(): Promise<void>; demo: boolean; }
+interface AuthCtx {
+  ready: boolean;
+  session: Session | null;
+  access: Access | null;
+  isStaff: boolean;
+  /** Staff whose session is not yet multi-factor (aal2). */
+  needsMfa: boolean;
+  can(permission: string): boolean;
+  refresh(): Promise<void>;
+  signIn(email: string, password: string): Promise<string | null>;
+  signUp(email: string, password: string, fullName: string): Promise<string | null>;
+  signOut(): Promise<void>;
+  resetPassword(email: string): Promise<string | null>;
+}
 const Ctx = createContext<AuthCtx>(null!);
 export const useAuth = () => useContext(Ctx);
 
-const DEMO_CODE = (import.meta.env.VITE_DEMO_ADMIN_PASSCODE as string) || "ehuduma-demo";
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isStaff, setStaff] = useState(false);
   const [ready, setReady] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [access, setAccess] = useState<Access | null>(null);
 
-  async function checkRole() {
-    if (!supabase) { setStaff(sessionStorage.getItem("ehd-staff") === "1"); setReady(true); return; }
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) { setStaff(false); setReady(true); return; }
-    const { data: p } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
-    setStaff(p?.role === "admin" || p?.role === "staff");
+  const load = useCallback(async (s: Session | null) => {
+    setSession(s);
+    if (!s) { setAccess(null); setReady(true); return; }
+    try { setAccess(await rpc<Access>("my_access")); } catch { setAccess(null); }
     setReady(true);
-  }
-  useEffect(() => { checkRole(); supabase?.auth.onAuthStateChange(() => { checkRole(); }); }, []);
+  }, []);
 
-  async function signIn(id: string, secret: string) {
-    if (!supabase) {
-      if (secret !== DEMO_CODE) return "That passcode is not correct.";
-      sessionStorage.setItem("ehd-staff", "1"); setStaff(true); return null;
-    }
-    const { error } = await supabase.auth.signInWithPassword({ email: id, password: secret });
-    if (error) return error.message;
-    await checkRole(); return null;
-  }
-  async function signOut() { sessionStorage.removeItem("ehd-staff"); await supabase?.auth.signOut(); setStaff(false); }
+  useEffect(() => {
+    if (!isConfigured) { setReady(true); return; }
+    supabase.auth.getSession().then(({ data }) => load(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => { load(s); });
+    return () => data.subscription.unsubscribe();
+  }, [load]);
 
-  return <Ctx.Provider value={{ isStaff, ready, signIn, signOut, demo: !supabase }}>{children}</Ctx.Provider>;
+  const value: AuthCtx = {
+    ready, session, access,
+    isStaff: Boolean(access?.is_staff),
+    needsMfa: Boolean(access?.is_staff && access.mfa_required),
+    can: (p) => Boolean(access && !access.mfa_required && access.permissions.includes(p)),
+    refresh: async () => { const { data } = await supabase.auth.refreshSession(); await load(data.session); },
+    async signIn(email, password) {
+      if (!isConfigured) return "Sign-in is not available yet.";
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      return error ? (error.status === 429 ? "Too many attempts. Please wait and try again." : "Email or password is not correct.") : null;
+    },
+    async signUp(email, password, fullName) {
+      if (!isConfigured) return "Registration is not available yet.";
+      if (password.length < 10) return "Use at least 10 characters for your password.";
+      const { error } = await supabase.auth.signUp({
+        email: email.trim(), password,
+        options: { data: { full_name: fullName.trim() }, emailRedirectTo: `${window.location.origin}/account` },
+      });
+      return error ? error.message : null;
+    },
+    async signOut() { await supabase.auth.signOut(); setAccess(null); setSession(null); },
+    async resetPassword(email) {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/account/reset` });
+      return error ? "We could not send the reset email. Try again later." : null;
+    },
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
