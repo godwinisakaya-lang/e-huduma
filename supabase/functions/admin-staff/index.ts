@@ -31,10 +31,17 @@ Deno.serve(async (req) => {
 
     const r1 = await caller.rpc("set_user_role", { p_user: uid, p_role: role });
     if (r1.error) return fail(req, r1.error);
-    const r2 = await caller.from("agents").upsert({
-      profile_id: uid, display_name: displayName, employee_code: b.employee_code || null,
-      county: b.county || null, sub_county: b.sub_county || null, verification_status: "verified", active: true,
-    });
+    // Referral code: initials + 4 random digits (e.g. KK4821); retried if it happens to be taken.
+    const initials = String(b.full_name ?? displayName).split(/\s+/).map((w: string) => w[0] ?? "").join("").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 4) || "EHD";
+    let r2: { error: unknown } = { error: null };
+    for (let i = 0; i < 3; i++) {
+      const referral = initials + String(crypto.getRandomValues(new Uint16Array(1))[0] % 10000).padStart(4, "0");
+      r2 = await caller.from("agents").upsert({
+        profile_id: uid, display_name: displayName, employee_code: b.employee_code || null, referral_code: referral,
+        county: b.county || null, sub_county: b.sub_county || null, verification_status: "verified", active: true,
+      });
+      if (!r2.error || !/referral_code/.test(String((r2.error as { message?: string }).message))) break;
+    }
     if (r2.error) return fail(req, r2.error);
     const depts: string[] = Array.isArray(b.department_ids) ? b.department_ids.filter((d: unknown) => typeof d === "string") : [];
     if (depts.length) {

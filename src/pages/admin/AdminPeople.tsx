@@ -5,6 +5,7 @@ import { useAuth } from "../../lib/auth";
 import { kes, when } from "../../lib/api";
 import { COUNTIES } from "../../lib/contact";
 import { ErrorNote, StatusBadge } from "../../components/ticket/TicketBits";
+import { AgentApplications } from "./AdminNetwork";
 
 const PAGE = 25;
 
@@ -109,8 +110,10 @@ export function AdminStaff() {
         </tbody></table>
         <p className="muted">Every change here is written to the audit log with your name.</p>
       </div>
+      <AgentApplications onInvite={(a) => { setInv({ ...inv, email: a.email, full_name: a.full_name, display_name: a.full_name.split(" ")[0] + " " + (a.full_name.split(" ")[1]?.[0] ?? "") + ".", county: a.county, role: "agent" }); setTimeout(() => document.getElementById("ie")?.focus(), 50); }} />
       <form className="card" onSubmit={invite}>
         <h3>Invite a staff member</h3>
+        <p className="muted">New agents get a referral code automatically (their initials plus digits) so they can share links like /request?ref=CODE.</p>
         <div className="row">
           <div><label htmlFor="ie">Email</label><input id="ie" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} /></div>
           <div><label htmlFor="if">Full name</label><input id="if" value={inv.full_name} onChange={(e) => setInv({ ...inv, full_name: e.target.value })} /></div>

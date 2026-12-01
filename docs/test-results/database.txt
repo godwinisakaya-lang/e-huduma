@@ -105,4 +105,38 @@ ok - failed send is retried with back-off
 ok - successful send recorded
 ok - delivery attempts logged
 ok - one-time codes scrubbed after sending
+ok - bootstrap email is NOT admin before the email is confirmed
+ok - bootstrap email becomes admin once confirmed
+ok - bootstrap promotion is audit-logged
+ok - no bootstrap while an administrator already exists
+ok - ticket stores the customer's language
+ok - notifications carry the language for Kiswahili templates
+ok - new organisations start pending
+ok - pending organisations cannot submit (ORGANIZATION_NOT_ACTIVE)
+ok - customers cannot approve their own organisation (FORBIDDEN)
+ok - members must have an account (NOT_REGISTERED)
+ok - the last organisation admin cannot be removed (LAST_ORG_ADMIN)
+ok - bulk request created 25 tickets (beyond the per-IP limit)
+ok - invalid bulk rows are reported, not fatal
+ok - org admin dashboard sees all organisation requests
+ok - org admin can read organisation tickets
+ok - monthly consolidated statement lists the requests
+ok - ordinary members see only their own organisation requests
+ok - members cannot read colleagues' tickets
+ok - members cannot read invoices (FORBIDDEN)
+ok - members cannot bulk submit (FORBIDDEN)
+ok - agents cannot open organisation dashboards (FORBIDDEN)
+ok - duplicate applications refused (ALREADY_APPLIED)
+ok - visitors cannot read applications
+ok - admin reviews applications
+ok - auto-assignment prefers an agent in the customer's county
+ok - 10% referral commission recorded on payment
+ok - agent sees own commissions
+ok - agents cannot approve commissions (FORBIDDEN)
+ok - commissions must be approved before payout
+ok - finance approves commission
+ok - finance records the payout
+ok - documents of tickets closed beyond the retention period are due for purge (2)
+ok - purged document marked deleted
+ok - purged documents are not returned again
 ok - 40 concurrent submissions produced 40 unique sequential references

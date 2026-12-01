@@ -18,13 +18,7 @@ supabase db push            # applies supabase/migrations/2026120100000{1..9}_*.
 
 The migrations were tested on top of the original `schema.sql` with data, and re-applied a second time (idempotent).
 
-Bootstrap the first administrator (the only manual SQL):
-
-```sql
-update public.profiles set role = 'admin' where email = 'owner@ehuduma.co.ke';
-```
-
-Then sign in at `/admin` and enrol MFA. Create staff from *Admin → Agents & staff* (email invitations).
+First administrator: sign up at `/account` with **dvhansen.org@gmail.com** and click the confirmation link. That account becomes administrator automatically (only while no other administrator exists; the address is the `bootstrap.admin_email` setting). Then sign in at `/admin` and enrol MFA. Create staff from *Admin → Agents & staff* (email invitations).
 
 Supabase dashboard settings:
 - **Auth → URL configuration**: Site URL = your domain; redirect URLs `/account`, `/account/reset`, `/agent`.
@@ -39,7 +33,7 @@ Supabase dashboard settings:
 cp supabase/functions/.env.example supabase/functions/.env   # fill in (never commit)
 supabase secrets set --env-file supabase/functions/.env
 supabase functions deploy ticket-documents mpesa-stk-push assistant admin-staff
-supabase functions deploy mpesa-callback notifications-dispatch mpesa-reconcile --no-verify-jwt
+supabase functions deploy mpesa-callback notifications-dispatch mpesa-reconcile documents-retention sitemap --no-verify-jwt
 ```
 
 `mpesa-callback`, `notifications-dispatch` and `mpesa-reconcile` check their own secrets (`MPESA_CALLBACK_TOKEN`, `CRON_SECRET`).
@@ -63,6 +57,13 @@ select cron.schedule('ehuduma-notifications', '* * * * *', $$
 select cron.schedule('ehuduma-mpesa-reconcile', '*/5 * * * *', $$
   select net.http_post(
     url := 'https://YOUR-PROJECT.supabase.co/functions/v1/mpesa-reconcile',
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+    body := '{}'::jsonb) $$);
+
+select cron.schedule('ehuduma-documents-retention', '41 2 * * *', $$
+  select net.http_post(
+    url := 'https://YOUR-PROJECT.supabase.co/functions/v1/documents-retention',
     headers := jsonb_build_object('Content-Type', 'application/json',
       'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
     body := '{}'::jsonb) $$);
@@ -102,6 +103,11 @@ docker run -p 8080:8080 --read-only --tmpfs /tmp ehuduma-web
 - *Simple*: S3 (private) + CloudFront with Origin Access Control, a CloudFront Function or custom error response rewriting to `/index.html`, and a Response Headers Policy matching `deploy/nginx.conf`. ACM certificate in us-east-1.
 - *Container*: push the image to ECR and run on ECS Fargate behind an ALB (2+ tasks across AZs), or App Runner.
 - Backend: Supabase Cloud (choose a region near Kenya, e.g. eu-west / af-south when available) or self-hosted Supabase on AWS (RDS PostgreSQL + the Supabase services on ECS). The schema uses only standard PostgreSQL features plus `pgcrypto`, `pg_cron` and `pg_net`.
+
+## 6b. Sitemap and realtime
+
+- Point `/sitemap.xml` at `https://YOUR-PROJECT.supabase.co/functions/v1/sitemap` (Netlify/Vercel rewrite, CloudFront behaviour, or nginx `location = /sitemap.xml { proxy_pass …; }`) so services added by admins appear automatically. The build-time sitemap remains as a fallback.
+- Realtime is enabled by migration 0010 (tables added to the `supabase_realtime` publication). Nothing else to configure.
 
 ## 7. After deploy
 

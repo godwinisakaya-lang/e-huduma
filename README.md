@@ -14,11 +14,7 @@ cp .env.example .env               # fill VITE_SUPABASE_URL / VITE_SUPABASE_ANON
 npm run dev                        # http://localhost:5173
 ```
 
-Create the first administrator: sign up at `/account`, confirm the email (local: Inbucket at http://localhost:54324), then run once in the SQL editor:
-
-```sql
-update public.profiles set role = 'admin' where email = 'you@example.com';
-```
+First administrator: sign up at `/account` with **dvhansen.org@gmail.com** and confirm the email (locally the email appears in Inbucket at http://localhost:54324). That account becomes administrator automatically while no other administrator exists.
 
 Sign in at `/admin`; you will be asked to enrol an authenticator app (staff MFA is required). Invite agents from **Admin → Agents & staff**.
 
@@ -31,7 +27,8 @@ There is no offline "demo mode". If the Supabase variables are missing, the site
 | `/` `/services` `/category/:id` `/services/:slug` `/guides/:slug` `/about` | Public site (unchanged design) with live catalogue |
 | `/request`, `/account-recovery` | Request forms (dynamic per-service questions, optional uploads) |
 | `/track` | Ticket tracking: status with ticket number + phone; full details after an SMS code |
-| `/account` | Customer portal: dashboard, tickets, messages, uploads, payments, receipts, documents vault, profile, data rights |
+| `/account` | Customer portal: dashboard, tickets, messages, uploads, payments, receipts, documents vault, organisation accounts, profile, data rights |
+| `/agents/apply` | Public application to join the agent network |
 | `/agent` | Agent workspace: my tickets, department queue, ticket handling |
 | `/admin` | Administrator: overview, tickets, customers, staff, departments, services, payments, reports, reviews/complaints, settings, audit log |
 | `supabase/migrations/` | Versioned SQL migrations (schema, RLS, functions, seed of the original catalogue, legacy data migration) |
@@ -58,6 +55,10 @@ There is no offline "demo mode". If the Supabase variables are missing, the site
 - `docs/ENVIRONMENT.md` – every environment variable and secret
 - `docs/FEATURE-STATUS.md` – what is done, what needs credentials or approvals, what is still to build
 - `docs/TESTING.md` – what was tested and the results
+
+## Languages
+
+English and Kiswahili. The switch is in the green bar at the top (also `?lang=sw`). Interface text lives in `src/i18n/sw.json`, keyed by the English text; anything missing falls back to English. Notifications use the language the customer chose when submitting. Staff portals are English.
 
 ## Design notes (preserved)
 

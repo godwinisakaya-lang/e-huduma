@@ -4,7 +4,7 @@ import type { CustomerTicket, FormField, Requirement, SubmitResult, TrackSummary
 export interface SubmitInput {
   name: string; phone: string; email?: string; county?: string; category_id?: string; service_id?: string; service_name?: string;
   subject?: string; description: string; preferred_contact: string; consent: boolean; form_data?: Record<string, unknown>;
-  referral_code?: string; source?: "web" | "account_recovery"; organization_id?: string;
+  referral_code?: string; source?: "web" | "account_recovery"; organization_id?: string; language?: "en" | "sw";
 }
 
 export const api = {

@@ -4,6 +4,7 @@ import { TEL, whatsapp } from "../lib/contact";
 import { api } from "../lib/api";
 import { isConfigured } from "../lib/db";
 import Headset from "./Headset";
+import { tr } from "../lib/i18n";
 
 type Msg = { role: "user" | "assistant"; content: string };
 const GREETING: Msg = { role: "assistant", content: "Habari! I'm the EHUDUMA assistant. Ask me in English or Kiswahili which service you need, what documents to prepare, or how our fees work. I never need your passwords, PINs or codes." };
@@ -28,22 +29,22 @@ function Assistant({ onClose }: { onClose: () => void }) {
     setBusy(false);
   }
   return (
-    <div className="chat" role="dialog" aria-label="EHUDUMA assistant">
-      <div className="chat-head"><b>EHUDUMA assistant</b><button className="chip" onClick={onClose} aria-label="Close assistant">×</button></div>
+    <div className="chat" role="dialog" aria-label={tr("EHUDUMA assistant")}>
+      <div className="chat-head"><b>{tr("EHUDUMA assistant")}</b><button className="chip" onClick={onClose} aria-label={tr("Close assistant")}>×</button></div>
       <div className="chat-body" aria-live="polite">
         {msgs.map((m, i) => <div key={i} className={"bubble" + (m.role === "user" ? " mine" : "")}><Rich text={m.content} /></div>)}
-        {busy && <div className="bubble muted">Typing…</div>}
+        {busy && <div className="bubble muted">{tr("Typing…")}</div>}
         <div ref={end} />
       </div>
       <div style={{ padding: "0 12px", display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <a className="chip" href={TEL}>Call an agent</a><a className="chip" href={whatsapp()} target="_blank" rel="noopener noreferrer">WhatsApp</a><Link className="chip" to="/request" onClick={onClose}>Request form</Link>
+        <a className="chip" href={TEL}>{tr("Call an agent")}</a><a className="chip" href={whatsapp()} target="_blank" rel="noopener noreferrer">WhatsApp</a><Link className="chip" to="/request" onClick={onClose}>{tr("Request form")}</Link>
       </div>
       <form onSubmit={send}>
-        <label htmlFor="ask" className="sr-only">Your question</label>
-        <input id="ask" value={q} onChange={(e) => setQ(e.target.value)} maxLength={1000} placeholder="e.g. Nataka KRA PIN" autoComplete="off" />
-        <button className="btn sm" disabled={busy || !q.trim()}>Send</button>
+        <label htmlFor="ask" className="sr-only">{tr("Your question")}</label>
+        <input id="ask" value={q} onChange={(e) => setQ(e.target.value)} maxLength={1000} placeholder={tr("e.g. Nataka KRA PIN")} autoComplete="off" />
+        <button className="btn sm" disabled={busy || !q.trim()}>{tr("Send")}</button>
       </form>
-      <p className="muted" style={{ padding: "0 12px 10px", margin: 0 }}>AI answers can be wrong. An agent confirms requirements and fees before any work starts.</p>
+      <p className="muted" style={{ padding: "0 12px 10px", margin: 0 }}>{tr("AI answers can be wrong. An agent confirms requirements and fees before any work starts.")}</p>
     </div>
   );
 }
@@ -57,14 +58,14 @@ export default function SupportWidget() {
       <div className="fab">
         {open && !chat && (
           <div className="menu">
-            <b>Need help choosing a service?</b>
-            {isConfigured && <button className="btn sm" onClick={() => { setChat(true); setOpen(false); }}>Ask the EHUDUMA assistant</button>}
-            <a className="btn sm agent" href={TEL}><Headset size={16} />Talk to an Agent</a>
-            <a className="btn sm" href={whatsapp()} target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
-            <Link className="btn sm ghost" to="/request" onClick={() => setOpen(false)}>Send an enquiry</Link>
+            <b>{tr("Need help choosing a service?")}</b>
+            {isConfigured && <button className="btn sm" onClick={() => { setChat(true); setOpen(false); }}>{tr("Ask the EHUDUMA assistant")}</button>}
+            <a className="btn sm agent" href={TEL}><Headset size={16} />{tr("Talk to an Agent")}</a>
+            <a className="btn sm" href={whatsapp()} target="_blank" rel="noopener noreferrer">{tr("Chat on WhatsApp")}</a>
+            <Link className="btn sm ghost" to="/request" onClick={() => setOpen(false)}>{tr("Send an enquiry")}</Link>
           </div>
         )}
-        <button className="main" aria-label="Support options: assistant, talk to an agent, WhatsApp or send an enquiry" aria-expanded={open || chat}
+        <button className="main" aria-label={tr("Support options: assistant, talk to an agent, WhatsApp or send an enquiry")} aria-expanded={open || chat}
           onClick={() => { if (chat) setChat(false); else setOpen(!open); }}>{open || chat ? "×" : <Headset size={26} />}</button>
       </div>
     </>

@@ -4,6 +4,7 @@ import { rpc, supabase } from "../../lib/db";
 import { useAuth } from "../../lib/auth";
 import type { StaffTicket, Status } from "../../lib/types";
 import { ErrorNote, StatusBadge, Thread, UploadBox } from "../ticket/TicketBits";
+import { useTicketRealtime } from "../../lib/realtime";
 
 /** Full working view of one ticket for agents, supervisors and administrators. Every action is recorded server-side. */
 export default function StaffTicketPanel({ ticketId, onChanged }: { ticketId: string; onChanged?: () => void }) {
@@ -21,6 +22,7 @@ export default function StaffTicketPanel({ ticketId, onChanged }: { ticketId: st
     catch (x) { setErr(x); }
   }, [ticketId]);
   useEffect(() => { load(); }, [load]);
+  useTicketRealtime(ticketId, load, true);
   useEffect(() => {
     if (!d?.ticket.department_id || !can("tickets.assign")) return;
     supabase.from("agent_departments").select("agent_id, agents(profile_id, display_name, active)").eq("department_id", d.ticket.department_id)

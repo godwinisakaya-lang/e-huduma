@@ -4,27 +4,29 @@ import CategoryLogo from "./CategoryLogo";
 import { DETAILS, DOCS_NOTE } from "../data/details";
 import { requestPath, whatsapp } from "../lib/contact";
 import type { Category } from "../lib/types";
+import { useT } from "../lib/i18n";
 
 function Card({ c, open, toggle }: { c: Category; open: boolean; toggle: () => void }) {
   const d = DETAILS[c.id];
+  const { t } = useT();
   return (
     <div className={"scard" + (open ? " open" : "")}>
       <button className="scard-head" aria-expanded={open} onClick={toggle}>
         <span className="scard-top"><CategoryLogo categoryId={c.id} height={56} /><span className="ic" aria-hidden="true">{c.icon}</span></span>
-        <h3>{c.name}</h3>
-        <p className="blurb">{c.blurb}</p>
+        <h3>{t(c.name)}</h3>
+        <p className="blurb">{t(c.blurb)}</p>
       </button>
       {d && (
         <div className="details">
-          <p><b>What it is:</b> {d.about}</p>
-          <p><b>Who it’s for:</b> {d.who}</p>
-          <p><b>Documents:</b> {DOCS_NOTE}</p>
-          <p className="covers">{d.covers.map((x) => <span className="pill" key={x}>{x}</span>)}</p>
-          <p><b>Fee:</b> {c.id === "recovery" ? "KSh 500 fixed consultation fee, payable before the consultation. Further fees quoted after." : "Request a quote. Official government fees are separate."}</p>
+          <p><b>{t("What it is:")}</b> {t(d.about)}</p>
+          <p><b>{t("Who it’s for:")}</b> {t(d.who)}</p>
+          <p><b>{t("Documents:")}</b> {t(DOCS_NOTE)}</p>
+          <p className="covers">{d.covers.map((x) => <span className="pill" key={x}>{t(x)}</span>)}</p>
+          <p><b>{t("Fee:")}</b> {t(c.id === "recovery" ? "KSh 500 fixed consultation fee, payable before the consultation. Further fees quoted after." : "Request a quote. Official government fees are separate.")}</p>
           <div className="scard-actions">
-            <Link className="btn sm" to={requestPath(c.id)}>Get Assistance</Link>
-            <a className="btn sm" href={whatsapp(`Hello EHUDUMA, I need help with ${c.name}.`)} target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
-            <Link className="btn sm ghost" to={`/category/${c.id}`}>Open page</Link>
+            <Link className="btn sm" to={requestPath(c.id)}>{t("Get Assistance")}</Link>
+            <a className="btn sm" href={whatsapp(`Hello EHUDUMA, I need help with ${c.name}.`)} target="_blank" rel="noopener noreferrer">{t("Ask on WhatsApp")}</a>
+            <Link className="btn sm ghost" to={`/category/${c.id}`}>{t("Open page")}</Link>
           </div>
         </div>
       )}
@@ -37,6 +39,7 @@ export default function Showcase({ categories }: { categories: Category[] }) {
   const left = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const { t } = useT();
 
   useEffect(() => {
     const el = root.current, L = left.current, R = right.current;
@@ -82,8 +85,8 @@ export default function Showcase({ categories }: { categories: Category[] }) {
   ));
   return (
     <section className="block"><div className="wrap">
-      <h2>Services</h2>
-      <p className="sub">Point at a service to see what we help with. On a phone, tap it.</p>
+      <h2>{t("Services")}</h2>
+      <p className="sub">{t("Point at a service to see what we help with. On a phone, tap it.")}</p>
       <div className="showcase" ref={root}>
         <div className="scol" ref={left}>{col(0)}</div>
         <div className="scol scol-r" ref={right}>{col(1)}</div>

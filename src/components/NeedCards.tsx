@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
+import { useT } from "../lib/i18n";
 
 const S = { fill: "none", strokeWidth: 2.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const icons: Record<string, (c: string) => ReactNode> = {
@@ -20,16 +21,17 @@ const NEEDS = [
 ];
 
 export default function NeedCards() {
+  const { t } = useT();
   return (
     <section className="block" style={{ paddingTop: 0 }}><div className="wrap">
-      <h2>Popular requests</h2>
+      <h2>{t("Popular requests")}</h2>
       <div className="grid">
         {NEEDS.map((n) => (
           <Link key={n.k} to={n.to} className="card need" style={{ borderTopColor: n.c }}>
             <span className="need-ic" style={{ color: n.c }}>{icons[n.k](n.c)}</span>
-            <h3>{n.t}</h3><p>{n.d}</p>
-            {n.to.startsWith("/account-recovery") && <span className="pill" style={{ marginRight: 8 }}>KSh 500 consultation fee</span>}
-            <span className="need-go" style={{ color: n.c }}>Get started →</span>
+            <h3>{t(n.t)}</h3><p>{t(n.d)}</p>
+            {n.to.startsWith("/account-recovery") && <span className="pill" style={{ marginRight: 8 }}>{t("KSh 500 consultation fee")}</span>}
+            <span className="need-go" style={{ color: n.c }}>{t("Get started")} →</span>
           </Link>
         ))}
       </div>

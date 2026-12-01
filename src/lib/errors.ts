@@ -1,11 +1,12 @@
 import { PHONE_DISPLAY } from "./contact";
+import { tr } from "./i18n";
 
 const M: Record<string, string> = {
-  NOT_CONFIGURED: `Online requests are temporarily unavailable. Please call ${PHONE_DISPLAY} or message us on WhatsApp.`,
+  NOT_CONFIGURED: "Online requests are temporarily unavailable. Please call {phone} or message us on WhatsApp.",
   NETWORK: "We could not reach EHUDUMA. Check your internet connection and try again.",
   RATE_LIMITED: "Too many attempts. Please wait a few minutes and try again.",
   FORBIDDEN: "You do not have access to this.",
-  SERVER_ERROR: `Something went wrong on our side. Please try again, or call ${PHONE_DISPLAY}.`,
+  SERVER_ERROR: "Something went wrong on our side. Please try again, or call {phone}.",
   CONSENT_REQUIRED: "Please accept the data-handling notice.",
   INVALID_NAME: "Enter your full name.",
   INVALID_PHONE: "Enter a valid phone number. Kenya: 0712 345 678. Abroad: choose your country code.",
@@ -15,7 +16,7 @@ const M: Record<string, string> = {
   UNKNOWN_SERVICE: "That service is no longer available. Please choose another.",
   SERVICE_UNAVAILABLE: "This service is temporarily unavailable. Please contact us.",
   UNKNOWN_CATEGORY: "Please choose a valid category.",
-  ACCOUNT_RESTRICTED: `We cannot accept online requests from this number. Please call ${PHONE_DISPLAY}.`,
+  ACCOUNT_RESTRICTED: "We cannot accept online requests from this number. Please call {phone}.",
   INVALID_CODE: "That code is not valid or has expired. Request a new one.",
   SESSION_EXPIRED: "Your secure session has ended. Verify again to continue.",
   INVALID_TRANSITION: "That status change is not allowed from the current status.",
@@ -24,7 +25,7 @@ const M: Record<string, string> = {
   SAME_STATUS: "The ticket already has that status.",
   ALREADY_PAID: "This ticket has already been paid.",
   PAYMENT_NOT_DUE: "No payment is due on this request.",
-  PAYMENTS_DISABLED: `Online M-Pesa payment is not switched on yet. Our team will send you payment details, or call ${PHONE_DISPLAY}.`,
+  PAYMENTS_DISABLED: "Online M-Pesa payment is not switched on yet. Our team will send you payment details, or call {phone}.",
   INVALID_MPESA_PHONE: "Enter a Safaricom number, for example 0712 345 678.",
   STK_REJECTED: "M-Pesa could not start the payment. Please try again.",
   FILE_TOO_LARGE: "That file is too large.",
@@ -47,11 +48,18 @@ const M: Record<string, string> = {
   INVALID_AMOUNT: "Enter a valid amount.",
   NOT_REFUNDABLE: "This payment cannot be refunded.",
   REFERENCE_REQUIRED: "Enter the M-Pesa reversal or B2C reference.",
+  NOT_REGISTERED: "That person does not have an EHUDUMA account yet. Ask them to create one first.",
+  LAST_ORG_ADMIN: "An organisation needs at least one organisation admin.",
+  ORGANIZATION_NOT_ACTIVE: "Your organisation is awaiting approval by EHUDUMA.",
+  INVALID_BATCH: "Add between 1 and 50 people.",
+  ALREADY_APPLIED: "We already have an application from this phone number. We will contact you.",
+  INVALID_APPLICATION: "Please check the details in your application.",
+  REFERENCE_REQUIRED_PAYOUT: "Enter the payout reference.",
   ASSISTANT_UNAVAILABLE: "The assistant is unavailable right now. Please talk to an agent instead.",
 };
 
 export function errorMessage(code: string): string {
-  if (code.startsWith("MISSING_FIELD")) return "Please fill in all required fields.";
-  if (code.startsWith("INVALID_OPTION") || code.startsWith("INVALID_FIELD") || code.startsWith("FIELD_TOO_LONG")) return "Please check the service details you entered.";
-  return M[code] ?? M.SERVER_ERROR;
+  if (code.startsWith("MISSING_FIELD")) return tr("Please fill in all required fields.");
+  if (code.startsWith("INVALID_OPTION") || code.startsWith("INVALID_FIELD") || code.startsWith("FIELD_TOO_LONG")) return tr("Please check the service details you entered.");
+  return tr(M[code] ?? M.SERVER_ERROR, { phone: PHONE_DISPLAY });
 }

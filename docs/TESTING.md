@@ -5,13 +5,15 @@
 | Check | Tool | Result |
 |---|---|---|
 | All 9 migrations applied on top of the **original** `schema.sql` with fixture data, then applied a second time | PostgreSQL 16.15 (`supabase/tests/run.sh`) | Pass (idempotent) |
-| Database workflow + security suite | `supabase/tests/11_workflow_security.sql` | **107 / 107 assertions pass** (`docs/test-results/database.txt`) |
+| Database workflow + security suite | `supabase/tests/11_workflow_security.sql`, `12_phase2.sql` | **141 / 141 assertions pass** (`docs/test-results/database.txt`) |
 | Concurrent reference generation (40 parallel connections) | `supabase/tests/20_concurrency.sh` | Pass: 40 unique, gap-free references |
-| Edge Function helpers (Daraja, file validation, notification templates, assistant safety) | `node:test` via tsx | **14 / 14 pass** (`docs/test-results/unit.txt`) |
+| Edge Function helpers (Daraja, file validation, notification templates, assistant safety) | `node:test` via tsx | **16 / 16 pass** (`docs/test-results/unit.txt`), including Kiswahili templates and the dynamic sitemap |
 | TypeScript, frontend (strict, `noUnusedLocals`, ES2020 lib) | `tsc` 6.0 against hand-written type declarations for React, React Router and Supabase | 0 errors |
 | TypeScript, Edge Functions | `tsc` with Deno declarations | 0 errors |
 | Production bundle with code splitting | esbuild 0.28.2 | Builds; portals in separate chunks |
 | Render smoke test: 11 public pages (desktop and 390 px mobile) + 21 portal pages fed with JSON produced by the tested database functions | Playwright / Chromium | 0 runtime errors; screenshots in `docs/screenshots/` |
+| Kiswahili interface: 11 public and customer pages rendered in Kiswahili; all extracted customer strings have translations; system activity messages localised | Playwright / Chromium | 0 runtime errors |
+| Phase 2 portals (organisation, agent referrals, admin organisations, agent applications, commissions, category questions) | Playwright with fixture data | 0 runtime errors |
 | Design preservation: original vs upgraded homepage | Screenshot comparison at 1366 px and 390 px | Hero, video, background, cards unchanged (`homepage-*-before-after.jpg`) |
 
 **Not run here, and must run before go-live:** `npm ci && npm run build` with the real dependencies (the build machine had no package registry access; the CI workflow in `.github/workflows/ci.yml` does this on every push), and an end-to-end pass on a staging Supabase project with sandbox Daraja and SMS (`docs/DEPLOYMENT.md` §7).
@@ -58,3 +60,7 @@
 npm run test:unit
 PGHOST=localhost PGPORT=5432 PGUSER=postgres npm run test:db   # needs a disposable PostgreSQL 16 (creates/drops database ehuduma_test and roles)
 ```
+
+## Phase 2 evidence (`12_phase2.sql`)
+
+First-admin bootstrap (not before email confirmation; not while another admin exists; audit-logged) · ticket and notification language · organisation lifecycle (pending → approved), membership rules, last org-admin protection, 25-person bulk batch beyond the per-IP limit with bad rows reported, org-admin vs member visibility, statements restricted to org admins, agents blocked · public agent applications, duplicate refusal, review · county-aware auto-assignment · 10% referral commission on a verified payment, approve-before-pay, agents cannot approve · retention selection, purge marking, no re-selection.

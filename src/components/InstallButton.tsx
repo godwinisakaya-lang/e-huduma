@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { tr } from "../lib/i18n";
 
 export default function InstallButton() {
   const [evt, setEvt] = useState<any>(null);
@@ -12,10 +13,10 @@ export default function InstallButton() {
   if (standalone) return null;
   return (
     <div>
-      <button className="btn sm ghost" onClick={() => (evt ? evt.prompt() : setHelp(!help))}>Install EHUDUMA</button>
+      <button className="btn sm ghost" onClick={() => (evt ? evt.prompt() : setHelp(!help))}>{tr("Install EHUDUMA")}</button>
       {help && (
         <p style={{ fontSize: 13, marginTop: 8 }}>
-          iPhone or iPad: tap Share, then Add to Home Screen. Android: open the browser menu, then Install app. Desktop Chrome or Edge: use the install icon in the address bar. Your browser asks for permission before adding it.
+          {tr("iPhone or iPad: tap Share, then Add to Home Screen. Android: open the browser menu, then Install app. Desktop Chrome or Edge: use the install icon in the address bar. Your browser asks for permission before adding it.")}
         </p>
       )}
     </div>

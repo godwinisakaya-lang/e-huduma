@@ -174,3 +174,5 @@ tr.overdue td:first-child{border-left:4px solid var(--red)}
 .muted{color:var(--mute);font-size:13px}.right{text-align:right}.mt{margin-top:16px}.nowrap{white-space:nowrap}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip{position:absolute;left:-999px;top:0;z-index:50;background:var(--black);color:#fff;padding:8px 14px}.skip:focus{left:8px}
+.lang-switch{background:none;border:1px solid rgba(255,255,255,.7);color:#fff;border-radius:99px;padding:1px 10px;margin-left:10px;font:600 12px Inter;cursor:pointer}
+.lang-switch:hover{background:#fff;color:var(--green)}

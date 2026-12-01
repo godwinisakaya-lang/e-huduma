@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes, useParams } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
-import { rpc } from "../../lib/db";
+import { rpc, supabase } from "../../lib/db";
+import { kes } from "../../lib/api";
 import { useSeo } from "../../lib/useSeo";
 import { StaffGate } from "../../components/portal/Gates";
 import StaffTicketPanel from "../../components/portal/StaffTicketPanel";
@@ -30,6 +31,33 @@ function Dashboard() {
   );
 }
 
+function MyCommissions() {
+  const { access } = useAuth();
+  const [me, setMe] = useState<{ referral_code: string | null; county: string | null } | null>(null);
+  const [rows, setRows] = useState<any[]>([]);
+  useEffect(() => {
+    if (!access) return;
+    supabase.from("agents").select("referral_code, county").eq("profile_id", access.user_id).maybeSingle().then(({ data }) => setMe(data as any));
+    supabase.from("agent_commissions").select("*, tickets(ref, service_name)").eq("agent_id", access.user_id).order("created_at", { ascending: false }).then(({ data }) => setRows(data ?? []));
+  }, [access?.user_id]);
+  const link = me?.referral_code ? `${window.location.origin}/request?ref=${me.referral_code}` : "";
+  const sum = (s: string) => rows.filter((r) => r.status === s).reduce((a, r) => a + Number(r.amount), 0);
+  return (
+    <div className="stack">
+      <div className="card"><h3>Your referral link</h3>
+        {link ? <><p><b>{me!.referral_code}</b></p><input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Referral link" />
+          <p className="muted">Customers who submit through this link are linked to you. You earn commission once their EHUDUMA fee payment is verified.</p></>
+          : <p className="muted">No referral code yet. Ask an administrator.</p>}
+      </div>
+      <div className="grid"><div className="card"><div className="stat">{kes(sum("pending"))}</div>Pending</div><div className="card"><div className="stat">{kes(sum("approved"))}</div>Approved, awaiting payout</div><div className="card"><div className="stat">{kes(sum("paid"))}</div>Paid</div></div>
+      <div className="card scroll"><h3>Commission history</h3>{rows.length === 0 ? <p className="muted">None yet.</p> :
+        <table><thead><tr><th>Ticket</th><th>Service</th><th>Amount</th><th>Status</th><th>Payout ref</th></tr></thead><tbody>
+          {rows.map((r) => <tr key={r.id}><td>{r.tickets?.ref}</td><td>{r.tickets?.service_name}</td><td>{kes(r.amount)}</td><td><span className="pill">{r.status}</span></td><td><small>{r.payout_reference}</small></td></tr>)}
+        </tbody></table>}</div>
+    </div>
+  );
+}
+
 function TicketRoute() { const { id = "" } = useParams(); return <><p><Link to="/agent">← Back</Link></p><StaffTicketPanel ticketId={id} /></>; }
 
 export default function AgentPortal() {
@@ -47,6 +75,7 @@ export default function AgentPortal() {
           <NavLink end className={tab} to="/agent">My work</NavLink>
           <NavLink className={tab} to="/agent/queue">Department queue</NavLink>
           <NavLink className={tab} to="/agent/awaiting">Awaiting customer</NavLink>
+          <NavLink className={tab} to="/agent/commissions">My referrals</NavLink>
           {can("reports.view") && <Link className="chip" to="/admin">Admin</Link>}
           <button className="btn sm ghost" onClick={signOut}>Sign out</button>
         </div>
@@ -55,6 +84,7 @@ export default function AgentPortal() {
           <Route path="queue" element={<TicketTable base={{ scope: "queue" }} linkTo={(id) => `/agent/tickets/${id}`} />} />
           <Route path="awaiting" element={<TicketTable base={{ scope: "mine", status: "Awaiting Customer Information" }} linkTo={(id) => `/agent/tickets/${id}`} />} />
           <Route path="tickets/:id" element={<TicketRoute />} />
+          <Route path="commissions" element={<MyCommissions />} />
         </Routes>
       </div></section>
     </StaffGate>

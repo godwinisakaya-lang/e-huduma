@@ -44,3 +44,4 @@ Nothing secret may ever be prefixed `VITE_`. The old `VITE_DEMO_ADMIN_PASSCODE` 
 | `documents.max_upload_mb` | 10 | Capped at 25 by the function and 10 by the bucket (raise both together) |
 | `documents.retention_days` | 365 | Retention policy reference |
 | `contact.*`, `business.*` | current values | Public contact details |
+| `bootstrap.admin_email` | dvhansen.org@gmail.com | Becomes admin after confirming the email, only while no admin exists |

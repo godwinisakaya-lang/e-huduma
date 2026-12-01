@@ -1,7 +1,7 @@
 # Feature status
 
 Legend for verification:
-**DB-tested** = logic exercised by the SQL test suite on a real PostgreSQL 16 database (108 assertions).
+**DB-tested** = logic exercised by the SQL test suite on a real PostgreSQL 16 database (142 assertions).
 **UI-rendered** = page rendered in Chromium with data produced by those same database functions, no runtime errors.
 **Not yet live-tested** = not yet run against a live Supabase project (Auth/PostgREST/Storage/Edge runtime were not available in the build environment). Do this first on a staging project (`docs/DEPLOYMENT.md` §7).
 
@@ -29,6 +29,14 @@ Legend for verification:
 | SEO: per-page title/description/canonical/OG/robots, JSON-LD (organisation, service, breadcrumbs), sitemap + robots generation | Script run; UI-rendered |
 | PWA kept; service worker v2 never caches API or portal pages | Code review |
 | Docker image + nginx with security headers; CI workflow | Not built here (no Docker daemon) |
+| First administrator bootstrap: `dvhansen.org@gmail.com` becomes admin once its email is confirmed, only while no admin exists | DB-tested |
+| Kiswahili: full customer-facing interface (language switch in the top bar, remembered per browser and per account) and Kiswahili SMS/email/WhatsApp notifications | All 800+ customer strings translated; UI-rendered in both languages; notification templates unit-tested. **Have a native speaker review `src/i18n/sw.json` before launch.** |
+| Organisation accounts: registration (approved by EHUDUMA), members, org-admin dashboard, bulk requests (up to 50 per batch), consolidated monthly statement, packages | DB-tested, UI-rendered |
+| Agent network: public application form `/agents/apply`, review/shortlist/approve-and-invite, automatic referral codes, county-aware auto-assignment, commission approval and payout recording, agent "My referrals" page | DB-tested, UI-rendered |
+| Category-wide form questions editor | UI-rendered (uses tested form engine) |
+| Document retention: daily job deletes files of tickets closed longer than `documents.retention_days`, keeping customer-vault copies | DB-tested (selection + marking); storage deletion not yet live-tested |
+| Live updates via Supabase Realtime for signed-in customers and staff (polling kept for guests) | Not yet live-tested |
+| Always-current sitemap from the database (`sitemap` function) | Unit-tested |
 
 ## 2. Implemented, awaiting external credentials
 
@@ -51,19 +59,21 @@ Legend for verification:
 | Data protection compliance | ODPC registration and a compliance assessment (DPIA recommended for ID/passport processing) |
 | Collecting official government fees | Not implemented on purpose; would need an explicit, authorised arrangement with each authority |
 
-## 4. Still under development (foundation only, or not built)
+## 4. Still under development
 
 | Item | What exists | What is missing |
 |---|---|---|
-| Business / organisation accounts | Tables, RLS (strict org separation), org-admin ticket visibility, `organization_id` on requests | Org dashboard UI, member management UI, bulk requests, consolidated invoices, subscription billing |
-| Nationwide agent network | County, sub-county, coverage, verification status, referral codes, referral capture, automatic commission records, admin county editing | Public agent registration and verification flow, commission approval/payout UI, county-based routing |
-| Category-wide form fields editor | Database support; seeded for Account Recovery, Visa, Diaspora, KRA, NTSA | Admin UI (edit in Supabase table editor meanwhile) |
-| Document retention purge / automated secure deletion | Setting + documented procedure | Scheduled purge job |
-| Refund payout | Manual M-Pesa reversal/B2C, recorded with reference | Daraja B2C/Reversal API automation (separate Safaricom approval) |
-| Realtime updates | Polling every 45 s | Supabase Realtime channels |
-| Dynamic sitemap | Build-time sitemap of bundled catalogue | Edge Function sitemap including admin-added services |
+| Refund payout automation | Manual M-Pesa reversal/B2C, recorded with reference; commissions likewise | Daraja B2C/Reversal API (separate Safaricom approval) |
 | Service profitability | Revenue by service | Cost inputs |
-| Kiswahili interface | Assistant is bilingual | Site translation |
 | Suspicious-activity alerting | Rate limits, audit logs | Alerts / SIEM integration |
 | Optional MFA for customers | Supabase supports it | UI |
-| Automated browser E2E against a live stack | Render smoke tests with fixture data | Playwright suite against staging |
+| Staff portals in Kiswahili | Customer side fully bilingual | Staff/admin screens remain English by design |
+| SEO guide pages in Kiswahili | 13 English guides | Kiswahili versions of the guides |
+| Organisation invoicing via M-Pesa | Monthly statement | Paying a statement in one M-Pesa transaction |
+| Automated browser E2E against a live stack | Render smoke tests with real fixture data | Playwright suite against staging |
+
+## 5. Business decisions recorded
+
+- EHUDUMA fees: negotiable, agreed after review ("request a quote"), except the fixed KSh 500 account-recovery consultation fee.
+- Payment timing: after agreement on the work; only the consultation fee is paid upfront.
+- Official requirements: no verified document lists yet, so the site says requirements are confirmed by an agent. Add them per service in *Admin → Services* once verified.

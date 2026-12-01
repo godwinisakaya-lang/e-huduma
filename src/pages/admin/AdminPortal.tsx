@@ -12,6 +12,7 @@ import AdminServices from "./AdminServices";
 import { AdminCustomers, AdminDepartments, AdminStaff } from "./AdminPeople";
 import { AdminPayments, AdminReports } from "./AdminFinance";
 import { AdminAudit, AdminFeedback, AdminSettings } from "./AdminOps";
+import { AdminOrganizations } from "./AdminNetwork";
 
 interface Overview { customers: number; registered_customers: number; tickets: number; new_today: number; new_unassigned: number; active: number; completed: number;
   overdue: number; revenue: number; gross_revenue: number; revenue_month: number; pending_payments: number; refunds: number; refunds_pending: number;
@@ -57,7 +58,7 @@ export default function AdminPortal() {
   const { can, signOut, access } = useAuth();
   const tab = ({ isActive }: { isActive: boolean }) => "chip" + (isActive ? " on" : "");
   const S = [
-    ["/admin", "Overview", "reports.view"], ["/admin/tickets", "Tickets", "tickets.view_all"], ["/admin/customers", "Customers", "customers.view"],
+    ["/admin", "Overview", "reports.view"], ["/admin/tickets", "Tickets", "tickets.view_all"], ["/admin/customers", "Customers", "customers.view"], ["/admin/organizations", "Organisations", "organizations.manage"],
     ["/admin/staff", "Agents & staff", "agents.manage"], ["/admin/departments", "Departments", "departments.manage"], ["/admin/services", "Services", "services.manage"],
     ["/admin/payments", "Payments", "payments.view"], ["/admin/reports", "Reports", "reports.view"], ["/admin/feedback", "Reviews & complaints", "complaints.manage"],
     ["/admin/settings", "Settings", "settings.manage"], ["/admin/audit", "Audit log", "audit.view"],
@@ -75,6 +76,7 @@ export default function AdminPortal() {
             <Route path="tickets/:id" element={<TicketRoute />} />
             <Route path="customers/*" element={<AdminCustomers />} />
             <Route path="staff" element={<AdminStaff />} />
+            <Route path="organizations" element={<AdminOrganizations />} />
             <Route path="departments" element={<AdminDepartments />} />
             <Route path="services/*" element={<AdminServices />} />
             <Route path="payments" element={<AdminPayments />} />

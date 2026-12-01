@@ -68,6 +68,42 @@ function Categories() {
   );
 }
 
+/** Questions asked for EVERY service in a category (for example Account Recovery, Visa, Diaspora). */
+function CategoryFields({ categoryId }: { categoryId: string }) {
+  const [fields, setFields] = useState<FormField[]>([]); const [err, setErr] = useState<unknown>(null);
+  const [nf, setNf] = useState<any>({ key: "", label: "", field_type: "text", required: false, options: "", help_text: "", sort_order: 100, max_length: 500, active: true });
+  const load = () => supabase.from("service_form_fields").select("*").eq("category_id", categoryId).order("sort_order").then(({ data }) => setFields((data ?? []) as FormField[]));
+  useEffect(() => { load(); }, [categoryId]);
+  async function save(f: any) {
+    setErr(null);
+    const row = { ...f, category_id: categoryId, service_id: null, help_text: f.help_text || null,
+      options: typeof f.options === "string" ? f.options.split("\n").map((x: string) => x.trim()).filter(Boolean) : f.options ?? [] };
+    const { error } = await supabase.from("service_form_fields").upsert(row);
+    if (error) setErr(toApiError(error)); else load();
+  }
+  return (
+    <div className="card scroll"><h3>Category-wide form questions</h3>
+      <p className="muted">Asked on every request in this category, in addition to service-specific questions. Never ask for passwords, PINs or codes. Changing a key does not change past requests.</p>
+      <ErrorNote error={err} />
+      <table><thead><tr><th>Key</th><th>Label</th><th>Type</th><th>Required</th><th>Order</th><th /></tr></thead><tbody>
+        {fields.map((f) => <tr key={f.id} style={{ opacity: f.active ? 1 : 0.5 }}><td>{f.key}</td><td>{f.label}{f.options.length > 0 && <><br /><small className="muted">{f.options.join(" · ")}</small></>}</td><td>{f.field_type}</td>
+          <td><select aria-label="Required" value={f.required ? "1" : "0"} onChange={(e) => save({ ...f, required: e.target.value === "1" })}><option value="0">No</option><option value="1">Yes</option></select></td>
+          <td><input aria-label="Order" type="number" style={{ maxWidth: 80 }} defaultValue={f.sort_order} onBlur={(e) => Number(e.target.value) !== f.sort_order && save({ ...f, sort_order: Number(e.target.value) })} /></td>
+          <td><button className="chip" onClick={() => save({ ...f, active: !f.active })}>{f.active ? "Disable" : "Enable"}</button></td></tr>)}
+      </tbody></table>
+      <div className="row mt">
+        <div><label htmlFor="cf-k">Key (a-z, _)</label><input id="cf-k" value={nf.key} onChange={(e) => setNf({ ...nf, key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "") })} /></div>
+        <div><label htmlFor="cf-l">Label</label><input id="cf-l" value={nf.label} onChange={(e) => setNf({ ...nf, label: e.target.value })} /></div>
+        <div><label htmlFor="cf-t">Type</label><select id="cf-t" value={nf.field_type} onChange={(e) => setNf({ ...nf, field_type: e.target.value })}>{["text", "textarea", "number", "date", "select", "checkbox", "email", "phone", "country", "county"].map((t) => <option key={t}>{t}</option>)}</select></div>
+        <div><label htmlFor="cf-r">Required</label><select id="cf-r" value={nf.required ? "1" : "0"} onChange={(e) => setNf({ ...nf, required: e.target.value === "1" })}><option value="0">No</option><option value="1">Yes</option></select></div>
+        <div><label htmlFor="cf-h">Help text</label><input id="cf-h" maxLength={300} value={nf.help_text} onChange={(e) => setNf({ ...nf, help_text: e.target.value })} /></div>
+      </div>
+      {nf.field_type === "select" && <><label htmlFor="cf-o">Options (one per line)</label><textarea id="cf-o" rows={3} value={nf.options} onChange={(e) => setNf({ ...nf, options: e.target.value })} /></>}
+      <div className="mt"><button className="btn sm" disabled={!/^[a-z][a-z0-9_]{0,39}$/.test(nf.key) || nf.label.length < 2} onClick={async () => { await save(nf); setNf({ ...nf, key: "", label: "", options: "", help_text: "" }); }}>Add question</button></div>
+    </div>
+  );
+}
+
 function CategoryServices() {
   const { id = "" } = useParams();
   const [rows, setRows] = useState<Svc[]>([]); const [showArchived, setShowArchived] = useState(false);
@@ -77,7 +113,7 @@ function CategoryServices() {
     q.then(({ data }) => setRows(data ?? []));
   }, [id, showArchived]);
   return (
-    <div className="card scroll">
+    <div className="stack"><div className="card scroll">
       <p><Link to="/admin/services">← Categories</Link></p>
       <div className="portal-head"><h3 style={{ margin: 0 }}>Services in {id}</h3>
         <span><label style={{ display: "inline-flex", gap: 6, fontWeight: 400, margin: 0 }}><input type="checkbox" style={{ width: "auto" }} checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Show archived</label>{" "}
@@ -88,6 +124,7 @@ function CategoryServices() {
           <td><Link className="btn sm ghost" to={`/admin/services/edit/${s.id}`}>Edit</Link></td></tr>)}
       </tbody></table>
     </div>
+    <CategoryFields categoryId={id} /></div>
   );
 }
 

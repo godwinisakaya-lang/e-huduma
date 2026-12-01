@@ -12,3 +12,5 @@ ok 11 - storage paths contain no user input; display names are sanitised
 ok 12 - notification templates always include the ticket number and never a secret request
 ok 13 - assistant knowledge never invents fees and the prompt carries the safety rules
 ok 14 - assistant history is bounded and secrets are redacted before leaving the server
+ok 15 - Kiswahili notifications keep the ticket number and translate the status
+ok 16 - dynamic sitemap lists live categories and services, escaped

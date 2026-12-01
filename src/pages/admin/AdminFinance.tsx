@@ -5,6 +5,7 @@ import { useAuth } from "../../lib/auth";
 import { kes, when } from "../../lib/api";
 import { downloadCsv, toCsv } from "../../lib/csv";
 import { ErrorNote } from "../../components/ticket/TicketBits";
+import { Commissions } from "./AdminNetwork";
 
 const PAGE = 25;
 
@@ -50,6 +51,7 @@ export function AdminPayments() {
         </tbody></table>}
         <p className="muted">Refund money is sent through M-Pesa (reversal or B2C) outside this system, then recorded here with its reference. The person who requested a refund cannot process it.</p>
       </div>
+      {can("payments.refund_process") && <Commissions />}
       <div className="card scroll"><h3>Latest M-Pesa transactions (reconciliation)</h3>
         <table><thead><tr><th>Started</th><th>Checkout ID</th><th>Amount</th><th>Status</th><th>Result</th><th>Receipt</th><th>Callbacks</th></tr></thead><tbody>
           {tx.map((t) => <tr key={t.id}><td>{when(t.created_at)}</td><td><small>{t.checkout_request_id}</small></td><td>{kes(t.amount)}</td><td><span className="pill">{t.status}</span>{t.verified_via_query && " ✓"}</td>

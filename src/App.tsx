@@ -10,6 +10,7 @@ import Info from "./pages/Info";
 import CategoryPage from "./pages/CategoryPage";
 import AccountRecovery from "./pages/AccountRecovery";
 import Landing from "./pages/Landing";
+import AgentApply from "./pages/AgentApply";
 
 // Portals are split into their own bundles so the public site stays fast on slow connections.
 const Account = lazy(() => import("./pages/account/Account"));
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/request" element={<RequestPage />} />
           <Route path="/track" element={<Track />} />
           <Route path="/about" element={<Info />} />
+          <Route path="/agents/apply" element={<AgentApply />} />
           <Route path="/account/*" element={<Account />} />
           <Route path="/agent/*" element={<AgentPortal />} />
           <Route path="/admin/*" element={<AdminPortal />} />
