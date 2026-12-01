@@ -6,7 +6,8 @@ export PGOPTIONS="-c client_min_messages=warning"
 cd "$(dirname "$0")/.."
 DB=${TEST_DB:-ehuduma_test}
 # Safety: this script creates/drops roles and a database. Never point it at a Supabase or production server.
-if [ "$(psql -qtAX -d postgres -c "select count(*) from pg_namespace where nspname in ('auth','storage')")" != "0" ]; then
+n=$(psql -qtAX -d postgres -c "select count(*) from pg_namespace where nspname in ('auth','storage')") || { echo "Cannot connect to PostgreSQL" >&2; exit 1; }
+if [ "$n" != "0" ]; then
   echo "Refusing to run: the target server has auth/storage schemas (looks like Supabase). Use a disposable PostgreSQL." >&2; exit 1
 fi
 psql -qX -v ON_ERROR_STOP=1 -d postgres -c "drop database if exists $DB" -c "create database $DB" >/dev/null

@@ -75,7 +75,8 @@ declare t public.tickets; pref public.notification_preferences; v_payload jsonb;
 begin
   select * into t from public.tickets where id = p_ticket;
   if t.id is null then return; end if;
-  v_payload := jsonb_build_object('ref', t.ref, 'service', t.service_name, 'status', t.status, 'name', split_part(t.customer_name, ' ', 1))
+  v_payload := jsonb_build_object('ref', t.ref, 'service', t.service_name, 'status', t.status, 'name', split_part(t.customer_name, ' ', 1),
+                                  'lang', t.language)
                || coalesce(p_payload, '{}');
   v_wa := coalesce((public.setting('notifications.whatsapp_enabled'))::boolean, false);
   if t.profile_id is not null then
@@ -232,7 +233,7 @@ begin
     insert into private.tracking_otps (ticket_id, code_hash, expires_at) values (v_ticket, private.hash_secret(v_code), now() + interval '10 minutes');
     -- Codes are sent by SMS only (to the phone that submitted the request), never shown on screen.
     insert into public.notifications (ticket_id, channel, recipient, template, payload)
-    select t.id, 'sms', t.customer_phone, 'tracking_code', jsonb_build_object('ref', t.ref, 'code', v_code)
+    select t.id, 'sms', t.customer_phone, 'tracking_code', jsonb_build_object('ref', t.ref, 'code', v_code, 'lang', t.language)
     from public.tickets t where t.id = v_ticket;
   end if;
   return jsonb_build_object('sent', true, 'expires_in_minutes', 10);

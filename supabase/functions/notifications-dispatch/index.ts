@@ -33,14 +33,14 @@ async function sendEmail(to: string, subject: string, text: string): Promise<Res
   return { ok: r.ok, provider: "resend", id: body?.id, response: r.ok ? { id: body?.id } : body, error: r.ok ? undefined : (body?.message ?? `HTTP ${r.status}`) };
 }
 
-async function sendWhatsApp(to: string, template: string, params: string[]): Promise<Result> {
+async function sendWhatsApp(to: string, template: string, params: string[], lang: string): Promise<Result> {
   const token = Deno.env.get("WHATSAPP_TOKEN"), phoneId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
   if (!token || !phoneId) return { ok: false, provider: "whatsapp_cloud", error: "WhatsApp not configured (WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID)" };
   if (!template) return { ok: true, skipped: true, provider: "whatsapp_cloud", error: "No approved template for this message" };
   const r = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ messaging_product: "whatsapp", to, type: "template",
-      template: { name: template, language: { code: Deno.env.get("WHATSAPP_TEMPLATE_LANG") ?? "en" },
+      template: { name: template, language: { code: lang === "sw" ? "sw" : (Deno.env.get("WHATSAPP_TEMPLATE_LANG") ?? "en") },
                   components: [{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }] } }),
   });
   const body = await r.json().catch(() => ({}));
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       const msg = render(n.template, n.payload ?? {}, site);
       if (n.channel === "sms") res = await sendSms(n.recipient, smsText(msg));
       else if (n.channel === "email") res = await sendEmail(n.recipient, msg.subject, msg.text);
-      else if (n.channel === "whatsapp") res = await sendWhatsApp(n.recipient, msg.whatsappTemplate, msg.whatsappParams);
+      else if (n.channel === "whatsapp") res = await sendWhatsApp(n.recipient, msg.whatsappTemplate, msg.whatsappParams, String(n.payload?.lang ?? "en"));
       else res = { ok: true, skipped: true, provider: "none" };
     } catch (e) { res = { ok: false, provider: n.channel, error: (e as Error).message }; }
     await admin.rpc("svc_complete_notification", {

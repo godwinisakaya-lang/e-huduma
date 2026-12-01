@@ -164,6 +164,7 @@ create table if not exists public.tickets (
   due_at timestamptz,
   source text not null default 'web' check (source in ('web','account_recovery','phone','whatsapp','walk_in','organization','legacy')),
   referral_code text,
+  language text not null default 'en' check (language in ('en','sw')),
   consent_at timestamptz not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -357,9 +358,11 @@ declare
   v_ref_code text := upper(nullif(btrim(p ->> 'referral_code'), ''));
   v_token text;
 begin
-  -- Abuse protection
-  perform private.check_rate_limit('submit:ip:' || private.client_ip(), 20, interval '1 hour');
-  perform private.check_rate_limit('submit:phone:' || v_phone, 8, interval '1 hour');
+  -- Abuse protection (organisation bulk submissions are limited per organisation instead, in submit_bulk_requests)
+  if not (v_org is not null and current_setting('ehuduma.bulk_org', true) = v_org::text and public.is_org_admin(v_org)) then
+    perform private.check_rate_limit('submit:ip:' || private.client_ip(), 20, interval '1 hour');
+    perform private.check_rate_limit('submit:phone:' || v_phone, 8, interval '1 hour');
+  end if;
 
   -- Validation
   if coalesce((p ->> 'consent')::boolean, false) is not true then raise exception 'CONSENT_REQUIRED' using errcode = '22023'; end if;
@@ -390,6 +393,9 @@ begin
     raise exception 'ACCOUNT_RESTRICTED' using errcode = '42501', hint = 'Please contact EHUDUMA support.';
   end if;
   if v_org is not null and not public.is_org_member(v_org) then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if v_org is not null and not exists (select 1 from public.organizations where id = v_org and status = 'active') then
+    raise exception 'ORGANIZATION_NOT_ACTIVE' using errcode = '22023';
+  end if;
 
   -- Customer record: registered customers get their own; guests share one record per phone.
   if v_profile is not null and exists (select 1 from public.profiles where id = v_profile and role = 'customer') then
@@ -417,13 +423,13 @@ begin
   v_ref := private.next_ticket_ref();
   insert into public.tickets (ref, customer_id, profile_id, organization_id, customer_name, customer_phone, customer_email,
     preferred_contact, county, category_id, service_id, category_name, service_name, subject, description, form_data,
-    department_id, status, payment_status, assistance_fee, fee_note, expected_response_at, source, referral_code, consent_at)
+    department_id, status, payment_status, assistance_fee, fee_note, expected_response_at, source, referral_code, language, consent_at)
   values (v_ref, v_customer, v_profile, v_org, v_name, v_phone, v_email, v_contact, v_county, v_cat.id, v_svc.id,
     coalesce(v_cat.name, 'General enquiry'), coalesce(v_svc.name, left(nullif(btrim(p ->> 'service_name'), ''), 160), 'Not sure'),
     v_subject, v_desc, v_form, v_dept, v_status, v_payment, v_fee, v_svc.ehuduma_fee_note,
     now() + make_interval(hours => v_sla),
     case when p ->> 'source' in ('web','account_recovery') then p ->> 'source' else 'web' end,
-    v_ref_code, now())
+    v_ref_code, case when p ->> 'language' = 'sw' then 'sw' else 'en' end, now())
   returning * into v_ticket;
 
   insert into public.ticket_status_history (ticket_id, event_type, to_status, actor_id, actor_type, actor_label, public_comment)
@@ -444,7 +450,8 @@ begin
     where ad.department_id = v_dept and a.active
       and (select count(*) from public.tickets t join public.ticket_statuses s on s.code = t.status
            where t.assigned_agent_id = a.profile_id and s.is_open) < a.max_open_tickets
-    order by (select count(*) from public.tickets t join public.ticket_statuses s on s.code = t.status
+    order by (a.county is not null and a.county = v_county) desc,   -- agents covering the customer's county first
+             (select count(*) from public.tickets t join public.ticket_statuses s on s.code = t.status
               where t.assigned_agent_id = a.profile_id and s.is_open), random()
     limit 1;
     if v_agent is not null then perform private.do_assign(v_ticket.id, v_agent, null, 'Automatic assignment', 'system'); end if;

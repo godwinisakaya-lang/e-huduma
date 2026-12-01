@@ -14,7 +14,7 @@ grant usage on schema auth, storage to anon, authenticated, service_role;
 
 create table auth.users (
   id uuid primary key default gen_random_uuid(),
-  email text, phone text, phone_confirmed_at timestamptz,
+  email text, email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz,
   raw_user_meta_data jsonb default '{}', created_at timestamptz default now()
 );
 create function auth.jwt() returns jsonb language sql stable as $$

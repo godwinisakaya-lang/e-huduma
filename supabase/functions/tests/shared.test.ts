@@ -97,3 +97,21 @@ test("assistant history is bounded and secrets are redacted before leaving the s
   assert.ok(containsSecret("nenosiri ni 123456")); assert.ok(!containsSecret("I lost my KRA PIN certificate"));
   assert.equal(sanitiseHistory(Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "m" + i }))).length <= 10, true);
 });
+
+import { buildSitemap } from "../_shared/sitemap.ts";
+test("Kiswahili notifications keep the ticket number and translate the status", () => {
+  const r = render("status_changed", { ref: "EHD-2026-000009", status: "In Progress", name: "Amina", lang: "sw" }, "https://ehuduma.co.ke");
+  assert.match(r.text, /Habari Amina/); assert.match(r.text, /EHD-2026-000009/); assert.match(r.text, /Inashughulikiwa/);
+  assert.match(r.text, /haitawahi kukuuliza nenosiri/);
+  const c = render("tracking_code", { ref: "EHD-2026-000009", code: "654321", lang: "sw" }, "https://x");
+  assert.match(c.text, /654321/); assert.match(c.text, /Usimpe mtu yeyote/);
+  for (const t of ["ticket_created", "payment_requested", "payment_confirmed", "agent_assigned", "documents_required", "agent_message", "ticket_completed", "refund_processed"]) {
+    const x = render(t, { ref: "EHD-2026-000009", service: "KRA PIN registration", lang: "sw" }, "https://x");
+    assert.ok(x.text.includes("EHD-2026-000009") && !/ your request /.test(x.text), t);
+  }
+});
+test("dynamic sitemap lists live categories and services, escaped", () => {
+  const xml = buildSitemap("https://ehuduma.co.ke/", [{ id: "kra", updated_at: "2026-11-30T10:00:00Z" }], [{ slug: "kra-pin-registration" }, { slug: "a&b" }]);
+  assert.match(xml, /<loc>https:\/\/ehuduma.co.ke\/category\/kra<\/loc><lastmod>2026-11-30<\/lastmod>/);
+  assert.match(xml, /\/services\/kra-pin-registration/); assert.match(xml, /a%26b/); assert.ok(!xml.includes("a&b"));
+});

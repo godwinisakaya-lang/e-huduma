@@ -36,3 +36,7 @@ verify_jwt = false
 verify_jwt = false
 [functions.mpesa-reconcile]
 verify_jwt = false
+[functions.documents-retention]
+verify_jwt = false
+[functions.sitemap]
+verify_jwt = false
