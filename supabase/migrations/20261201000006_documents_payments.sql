@@ -349,7 +349,7 @@ begin
   update public.tickets set payment_status = 'paid' where id = v_t.id;
   insert into public.ticket_status_history (ticket_id, event_type, actor_type, actor_label, public_comment, metadata)
   values (v_t.id, 'payment', 'system', 'EHUDUMA system',
-          'Payment of KSh ' || to_char(p_amount, 'FM999,999,990.00') || ' received. Receipt ' || v_receipt || ' (M-Pesa ' || p_receipt || ').',
+          'Payment of KSh ' || to_char(p_amount, 'FM999,999,990.00') || ' received. Receipt ' || v_receipt || coalesce(' (M-Pesa ' || p_receipt || ')', '') || '.',
           jsonb_build_object('payment_id', v_p.id, 'receipt', v_receipt));
   if v_t.status = 'Awaiting Payment' then
     perform private.apply_status(v_t.id, 'Payment Confirmed', 'system', null, null, null, true);

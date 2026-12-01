@@ -392,3 +392,10 @@ language sql stable security definer set search_path = '' as $$
   where s.active and s.archived_at is null
   group by s.id order by count(t.id) desc, s.featured desc, s.sort_order limit least(greatest(p_limit, 1), 24)
 $$;
+
+-- SERVICE ROLE ONLY: generic rate limiter for Edge Functions (e.g. the AI assistant).
+create or replace function public.svc_rate_limit(p_key text, p_max int, p_window_seconds int) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.check_rate_limit(left(p_key, 200), p_max, make_interval(secs => p_window_seconds));
+end $$;
