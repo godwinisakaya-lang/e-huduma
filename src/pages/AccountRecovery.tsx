@@ -1,0 +1,92 @@
+import { useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { api, isDemoMode } from "../lib/db";
+import { useSeo } from "../lib/useSeo";
+import { PHONE_DISPLAY, buildPhone, isValidIntlPhone } from "../lib/contact";
+import { PLATFORMS } from "../data/countries";
+import PhoneField from "../components/PhoneField";
+import ConsultationFee, { CONSULT_FEE } from "../components/ConsultationFee";
+
+const ISSUES = ["Forgot password", "Lost access to recovery phone", "Lost access to recovery email", "Two-factor authentication problem", "Account verification trouble", "Suspicious login", "Security setup or assessment", "Other"];
+const STATES: Record<string, string> = { hacked: "Hacked", deleted: "Deleted", disabled: "Disabled", locked: "Locked" };
+const SECRET = /password|passcode|\botp\b|\bpin\b|backup code|verification code|security answer|authenticator code|2fa code/i;
+
+export default function AccountRecovery() {
+  useSeo("Email & Account Recovery", "Guided recovery for hacked, locked, deleted or disabled email and social accounts. We never ask for your password or codes.");
+  const [params] = useSearchParams();
+  const initState = STATES[params.get("issue") || ""] || "Not sure";
+  const [code, setCode] = useState("254");
+  const [f, setF] = useState({ name: "", phone: "", account: "", email: "", platform: PLATFORMS[0][0], issue: ISSUES[0], state: initState, date: "", desc: params.get("s") ? `Service: ${params.get("s")}. ` : "", contact: "Phone call", consent: false, fee: false });
+  const [e, setE] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false); const [fail, setFail] = useState(""); const [done, setDone] = useState<{ ref: string; link: string } | null>(null);
+  const set = (k: string) => (ev: any) => setF({ ...f, [k]: ev.target.type === "checkbox" ? ev.target.checked : ev.target.value });
+
+  async function submit(ev: FormEvent) {
+    ev.preventDefault();
+    const er: Record<string, string> = {};
+    if (f.name.trim().length < 2) er.name = "Enter your full name.";
+    if (!isValidIntlPhone(code, f.phone)) er.phone = "Enter a valid phone number and choose your country code.";
+    if (f.account.trim().length < 3) er.account = "Enter the email address or username of the account.";
+    if (f.email && !/^\S+@\S+\.\S+$/.test(f.email)) er.email = "Enter a valid email address.";
+    if (f.desc.trim().length < 10) er.desc = "Describe what happened in at least 10 characters.";
+    if (SECRET.test(f.desc) && /\d{4,}|:|=/.test(f.desc)) er.desc = "Please remove any password, code or security answer. We never need them.";
+    if (!f.fee) er.fee = `Please confirm you understand the ${CONSULT_FEE} consultation fee.`;
+    if (!f.consent) er.consent = "Please accept the data-handling notice.";
+    setE(er); if (Object.keys(er).length) return;
+    setBusy(true); setFail("");
+    const message = [`Consultation fee ${CONSULT_FEE} acknowledged: yes (payable before consultation begins)`, `Account: ${f.account.trim()}`, `Platform: ${f.platform}`, `Issue: ${f.issue}`, `Account status: ${f.state}`, `Access lost around: ${f.date || "not stated"}`, "", f.desc.trim()].join("\n");
+    try {
+      const ref = await api.createRequest({ name: f.name.trim(), phone: buildPhone(code, f.phone), email: f.email, county: "Not applicable", category: "Email & Account Recovery", service: `${f.platform}: ${f.state}`, subject: `${f.platform}: ${f.issue}`, message, contact: f.contact });
+      setDone({ ref, link: PLATFORMS.find((p) => p[0] === f.platform)?.[1] || "" });
+    } catch { setFail(`We could not save your request. Please call ${PHONE_DISPLAY} or message us on WhatsApp.`); }
+    setBusy(false);
+  }
+
+  if (done) return (
+    <section className="block"><div className="wrap narrow"><div className="ok">
+      <h2>Recovery request received</h2>
+      <p>Your reference number is <b>{done.ref}</b>. Our team will contact you using your preferred method. Keep this number and your phone number to track the request.</p>
+      {done.link && <p>You can start now on the official page: <a href={done.link} target="_blank" rel="noopener noreferrer">{done.link}</a></p>}
+      <p><b>Consultation fee:</b> {CONSULT_FEE}, payable before the consultation begins. Our team will send you the payment details when they contact you. Please pay only after we have confirmed them with you, and never share a PIN or password.</p>
+      <p>Remember: we never ask for your password, codes or security answers, and recovery is never guaranteed.</p>
+      <Link className="btn" to="/track">Track my request</Link>
+    </div></div></section>
+  );
+
+  return (
+    <section className="block"><div className="wrap narrow">
+      <h2>Email & Account Recovery</h2>
+      <div className="warn"><b>Never type your password, OTP, authentication codes, backup codes or security answers here.</b> We do not need them, we will never ask for them, and we never log in to your account for you. All recovery uses the platform’s official process and is not guaranteed, especially for permanently deleted accounts.</div>
+      <ConsultationFee />
+      {isDemoMode && <div className="warn">Demo mode: requests are saved in this browser only.</div>}
+      <form className="card" onSubmit={submit} noValidate>
+        <div className="row">
+          <div><label htmlFor="n">Full name</label><input id="n" value={f.name} onChange={set("name")} autoComplete="name" />{e.name && <div className="err">{e.name}</div>}</div>
+          <PhoneField code={code} local={f.phone} onCode={setCode} onLocal={(v) => setF({ ...f, phone: v })} error={e.phone} />
+        </div>
+        <div className="row">
+          <div><label htmlFor="a">Email or account username</label><input id="a" value={f.account} onChange={set("account")} />{e.account && <div className="err">{e.account}</div>}</div>
+          <div><label htmlFor="pl">Platform or service provider</label><select id="pl" value={f.platform} onChange={set("platform")}>{PLATFORMS.map(([p]) => <option key={p}>{p}</option>)}</select></div>
+        </div>
+        <div className="row">
+          <div><label htmlFor="is">Type of issue</label><select id="is" value={f.issue} onChange={set("issue")}>{ISSUES.map((x) => <option key={x}>{x}</option>)}</select></div>
+          <div><label htmlFor="st">Was the account hacked, deleted, disabled or locked?</label><select id="st" value={f.state} onChange={set("state")}>{["Hacked", "Deleted", "Disabled", "Locked", "Not sure"].map((x) => <option key={x}>{x}</option>)}</select></div>
+        </div>
+        <div className="row">
+          <div><label htmlFor="d">Approximate date access was lost</label><input id="d" type="date" value={f.date} onChange={set("date")} /></div>
+          <div><label htmlFor="em">Your contact email (optional)</label><input id="em" type="email" value={f.email} onChange={set("email")} />{e.email && <div className="err">{e.email}</div>}</div>
+        </div>
+        <label htmlFor="ds">Describe the problem</label><textarea id="ds" rows={5} value={f.desc} onChange={set("desc")} />{e.desc && <div className="err">{e.desc}</div>}
+        <label htmlFor="cm">Preferred communication method</label><select id="cm" value={f.contact} onChange={set("contact")}><option>Phone call</option><option>WhatsApp</option><option>Email</option></select>
+        <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400 }}><input type="checkbox" style={{ width: "auto", marginTop: 4 }} checked={f.fee} onChange={set("fee")} />I understand that a fixed, non-negotiable consultation fee of {CONSULT_FEE} must be paid before the consultation begins.</label>
+        {e.fee && <div className="err">{e.fee}</div>}
+        <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400 }}><input type="checkbox" style={{ width: "auto", marginTop: 4 }} checked={f.consent} onChange={set("consent")} />I agree that EHUDUMA may use these details to handle my request under the Data Protection Act, 2019. I have not shared any password or code.</label>
+        {e.consent && <div className="err">{e.consent}</div>}
+        {fail && <div className="err" style={{ fontSize: 14, marginTop: 12 }}>{fail}</div>}
+        <div style={{ marginTop: 18 }}><button className="btn" disabled={busy}>{busy ? "Sending…" : "Send Recovery Request"}</button></div>
+      </form>
+      <div className="card" style={{ marginTop: 16 }}><h3>Official recovery links</h3>
+        {PLATFORMS.filter((p) => p[1]).map(([n, u]) => <p key={n}><a href={u} target="_blank" rel="noopener noreferrer">{n}</a></p>)}</div>
+    </div></section>
+  );
+}
