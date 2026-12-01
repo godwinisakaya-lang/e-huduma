@@ -1,0 +1,14 @@
+ok 1 - Daraja timestamp is EAT (UTC+3) in YYYYMMDDHHmmss
+ok 2 - STK password = base64(shortcode + passkey + timestamp)
+ok 3 - phone normalisation for M-Pesa
+ok 4 - AccountReference fits Daraja's 12-character limit
+ok 5 - STK payload rounds up to whole shillings and never trusts a zero amount
+ok 6 - parses a successful Daraja callback
+ok 7 - parses a cancelled callback and rejects malformed bodies
+ok 8 - constant-time token comparison
+ok 9 - file type is sniffed from content, not the declared type
+ok 10 - PDFs with embedded JavaScript are refused
+ok 11 - storage paths contain no user input; display names are sanitised
+ok 12 - notification templates always include the ticket number and never a secret request
+ok 13 - assistant knowledge never invents fees and the prompt carries the safety rules
+ok 14 - assistant history is bounded and secrets are redacted before leaving the server

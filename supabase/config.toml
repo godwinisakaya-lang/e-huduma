@@ -1,0 +1,38 @@
+# Supabase CLI project config (used by `supabase start` locally and `supabase functions deploy`).
+project_id = "ehuduma"
+
+[api]
+schemas = ["public"]          # the private schema is never exposed through the API
+max_rows = 1000
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/account", "http://localhost:5173/account/reset", "http://localhost:5173/agent"]
+enable_signup = true
+minimum_password_length = 10
+
+[auth.email]
+enable_confirmations = true
+double_confirm_changes = true
+
+[auth.mfa]
+max_enrolled_factors = 5
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.rate_limit]
+sign_in_sign_ups = 30         # per 5 minutes per IP
+token_verifications = 30
+email_sent = 4
+
+[storage]
+file_size_limit = "10MiB"
+
+# Called by Safaricom / the scheduler, which do not send a Supabase JWT. Each checks its own secret.
+[functions.mpesa-callback]
+verify_jwt = false
+[functions.notifications-dispatch]
+verify_jwt = false
+[functions.mpesa-reconcile]
+verify_jwt = false

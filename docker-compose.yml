@@ -1,0 +1,14 @@
+# Frontend container. The backend (Postgres, Auth, Storage, Edge Functions) runs on Supabase:
+# locally with `supabase start`, in production on Supabase Cloud (or self-hosted Supabase).
+services:
+  web:
+    build:
+      context: .
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+        VITE_SITE_URL: ${VITE_SITE_URL:-http://localhost:8080}
+    ports: ["8080:8080"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/var/cache/nginx", "/var/run", "/tmp"]

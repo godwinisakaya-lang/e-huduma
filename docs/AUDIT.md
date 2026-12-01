@@ -36,4 +36,4 @@ Audited: the uploaded `ehuduma` project (Vite 5 + React 18 + TypeScript + React 
 - Custom service slugs could collide with built-in ones; services could not be edited or removed. → Unique slugs, edit/archive.
 - No profile row was created on sign-up. → `handle_new_user` trigger.
 - No security headers. → `deploy/nginx.conf` sets CSP, HSTS, `X-Frame-Options`, etc.
-- Contact email is a personal Gmail address. → Now an admin-editable system setting; replace before launch.
+- Contact email is a personal Gmail address. → The footer now reads phone and email from admin-editable system settings (other pages still use `src/lib/contact.ts`); replace the address before launch.

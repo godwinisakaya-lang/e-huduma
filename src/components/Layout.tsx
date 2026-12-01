@@ -9,6 +9,8 @@ import { CATEGORIES } from "../data/catalogue";
 import { LANDINGS } from "../data/landing";
 import { EMAIL, PHONE_DISPLAY, TEL, whatsapp } from "../lib/contact";
 import { useAuth } from "../lib/auth";
+import { api } from "../lib/api";
+import { isConfigured } from "../lib/db";
 
 const NAV: [string, string][] = [["/", "Home"], ["/track", "Track Application"], ["/about", "About & Contact"]];
 
@@ -31,6 +33,16 @@ export default function Layout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const { isStaff, session } = useAuth();
+  // Contact details are admin-editable (system settings); the bundled values are the fallback.
+  const [contact, setContact] = useState({ email: EMAIL, phone: PHONE_DISPLAY, tel: TEL });
+  useEffect(() => {
+    if (!isConfigured) return;
+    api.publicSettings().then((x) => setContact({
+      email: typeof x["contact.email"] === "string" ? x["contact.email"] : EMAIL,
+      phone: typeof x["contact.phone_display"] === "string" ? x["contact.phone_display"] : PHONE_DISPLAY,
+      tel: typeof x["contact.phone_e164"] === "string" ? `tel:${x["contact.phone_e164"]}` : TEL,
+    })).catch(() => {});
+  }, []);
   const link = ([to, label]: [string, string]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "active" : "")}>{label}</NavLink>;
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
   // Touch devices have no hover: a tap runs the same colour change for a moment.
@@ -71,7 +83,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="wrap">
           <b style={{ fontFamily: "Sora", fontSize: 18, color: "#fff" }}>EHUDUMA</b> · Ni Huduma Place Uko.<br />
           Government and digital services, wherever you are in Kenya.
-          <p><a href={TEL}>{PHONE_DISPLAY}</a> · <a href={whatsapp()} target="_blank" rel="noopener noreferrer">WhatsApp</a> · <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+          <p><a href={contact.tel}>{contact.phone}</a> · <a href={whatsapp()} target="_blank" rel="noopener noreferrer">WhatsApp</a> · <a href={`mailto:${contact.email}`}>{contact.email}</a></p>
           <p>Privately operated. Not an official Government of Kenya, Huduma Kenya or eCitizen website. Never share passwords, PINs or OTPs with anyone. <Link to="/about">Privacy and data handling</Link> · <Link to="/account">My account</Link> · <Link to="/agent">Staff</Link></p>
           <p className="guides">Guides: {LANDINGS.map((l, i) => <span key={l.slug}>{i > 0 && " · "}<Link to={`/guides/${l.slug}`}>{l.title}</Link></span>)}</p>
           <InstallButton />

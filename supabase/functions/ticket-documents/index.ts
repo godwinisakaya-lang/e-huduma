@@ -12,7 +12,7 @@ async function scan(bytes: Uint8Array): Promise<"clean" | "infected" | "unavaila
   const url = Deno.env.get("MALWARE_SCAN_URL");
   if (!url) return "unavailable";
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/octet-stream",
-    ...(Deno.env.get("MALWARE_SCAN_TOKEN") ? { Authorization: `Bearer ${Deno.env.get("MALWARE_SCAN_TOKEN")}` } : {}) }, body: bytes });
+    ...(Deno.env.get("MALWARE_SCAN_TOKEN") ? { Authorization: `Bearer ${Deno.env.get("MALWARE_SCAN_TOKEN")}` } : {}) }, body: bytes.slice().buffer });
   if (!r.ok) throw new Error("SCAN_FAILED");
   return (await r.json()).infected ? "infected" : "clean";
 }

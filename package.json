@@ -1,12 +1,18 @@
 {
   "name": "ehuduma",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "typecheck": "tsc --noEmit",
+    "sitemap": "tsx scripts/generate-sitemap.ts",
+    "build": "tsc --noEmit && tsx scripts/generate-sitemap.ts && vite build",
+    "preview": "vite preview",
+    "seed:catalogue": "tsx scripts/generate-catalogue-seed.ts",
+    "test:unit": "tsx --test supabase/functions/tests/*.test.ts",
+    "test:db": "bash supabase/tests/run.sh",
+    "test": "npm run test:unit && npm run test:db"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
@@ -15,9 +21,11 @@
     "react-router-dom": "^6.26.0"
   },
   "devDependencies": {
+    "@types/node": "^20.14.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
+    "tsx": "^4.16.0",
     "typescript": "^5.5.4",
     "vite": "^5.4.0"
   }

@@ -126,7 +126,7 @@ function Payments() {
   const [rows, setRows] = useState<any[]>([]);
   useEffect(() => { supabase.from("payments").select("id,amount,status,receipt_number,mpesa_receipt,paid_at,created_at,ticket_id,tickets(ref,service_name)").order("created_at", { ascending: false }).then(({ data }) => setRows(data ?? [])); }, []);
   function receipt(p: any) {
-    const w = window.open("", "_blank", "noopener,width=600,height=700");
+    const w = window.open("", "_blank", "width=600,height=700");
     if (!w) return;
     const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
     w.document.write(`<title>Receipt ${esc(p.receipt_number)}</title><body style="font-family:Inter,sans-serif;padding:32px;max-width:520px">
@@ -135,8 +135,8 @@ function Payments() {
       <p><b>Receipt:</b> ${esc(p.receipt_number)}<br><b>M-Pesa reference:</b> ${esc(p.mpesa_receipt ?? "confirmed via M-Pesa query")}<br><b>Ticket:</b> ${esc(p.tickets?.ref)}<br><b>Service:</b> ${esc(p.tickets?.service_name)}<br><b>Date:</b> ${esc(when(p.paid_at))}</p>
       <p style="font-size:20px"><b>Amount: ${esc(kes(p.amount))}</b></p>
       <p style="font-size:13px;color:#4d4d4d">EHUDUMA assistance fee only. Official government fees are separate and paid to the relevant authority. Status: ${esc(p.status)}.</p>
-      <script>window.print()</script></body>`);
-    w.document.close();
+      </body>`);
+    w.document.close(); w.focus(); w.print();
   }
   return (
     <div className="card scroll"><h3>Payment history</h3>

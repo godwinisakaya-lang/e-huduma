@@ -87,7 +87,7 @@ export default function StaffTicketPanel({ ticketId, onChanged }: { ticketId: st
           )}
           <div className="card">
             <h3>Assignment</h3>
-            {mine && d.assignments.at(-1)?.accepted_at == null && <button className="btn sm" onClick={() => act(() => rpc("accept_ticket", { p_ticket: t.id }), "Assignment accepted.")}>Accept assignment</button>}
+            {mine && d.assignments[d.assignments.length - 1]?.accepted_at == null && <button className="btn sm" onClick={() => act(() => rpc("accept_ticket", { p_ticket: t.id }), "Assignment accepted.")}>Accept assignment</button>}
             {!t.assigned_agent_id && can("tickets.self_assign") && access?.departments.some((x) => x.id === t.department_id) &&
               <button className="btn sm" onClick={() => act(() => rpc("assign_ticket", { p_ticket: t.id, p_agent: access!.user_id, p_reason: "Self-assigned" }), "Ticket assigned to you.")}>Take this ticket</button>}
             {can("tickets.assign") && (

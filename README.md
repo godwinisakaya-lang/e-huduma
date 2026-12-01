@@ -1,34 +1,68 @@
 # EHUDUMA
 
-Ni Huduma Place Uko. Vite + React + TypeScript.
+Ni Huduma Place Uko. A digital assistance platform for Kenya: government, business, education, immigration, diaspora and digital services, with ticketing, customer accounts, agent and admin portals, M-Pesa payments, secure documents and notifications.
 
-## Run it
+Vite + React + TypeScript on the frontend; Supabase (PostgreSQL, Auth, Storage, Edge Functions) on the backend.
+
+## Quick start (local)
+
 ```bash
 npm install
-npm run dev
+npx supabase start                 # local Postgres, Auth, Storage (needs Docker)
+npx supabase db reset              # applies supabase/migrations in order
+cp .env.example .env               # fill VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY from `supabase status`
+npm run dev                        # http://localhost:5173
 ```
-Open http://localhost:5173. With no `.env` the app runs in **demo mode**: requests and services are stored in your browser, and `/admin` uses the passcode `ehuduma-demo`.
 
-## Connect the real database (Supabase)
-1. Create a Supabase project and run `supabase/schema.sql` in the SQL editor.
-2. Copy `.env.example` to `.env` and fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-3. Create your staff user in Supabase Auth, then insert a `profiles` row with role `admin` (see the end of the SQL file).
-4. Restart `npm run dev`. `/admin` now uses Supabase sign-in.
+Create the first administrator: sign up at `/account`, confirm the email (local: Inbucket at http://localhost:54324), then run once in the SQL editor:
 
-## Build and deploy
-`npm run build` outputs `dist/`. Host it on Netlify, Vercel or Cloudflare Pages with a rewrite of all paths to `/index.html`, over HTTPS (needed for the PWA install).
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.com';
+```
 
-## Design notes
-Kenya flag palette (green #006600, red #BB0000, black #0A0A0A, white) lives in `src/styles.css`. The Home page has a two-column scroll showcase (`src/components/Showcase.tsx`): the left column drifts down and the right drifts up while scrolling; hover, tap or keyboard focus on a card opens its details (text in `src/data/details.ts`). Hovering any heading or text cycles red, green and black (red, green and white on black areas); a tap does the same on touch screens. Reduced-motion users get a static layout.
+Sign in at `/admin`; you will be asked to enrol an authenticator app (staff MFA is required). Invite agents from **Admin → Agents & staff**.
 
-## Revamp notes
-Hero has the video on the right (stacked under the text on phones). “Talk to an Agent” (tel:+254748495299 with a WhatsApp alternative) is in the header, hero, BUSY section, category pages and the floating widget. The animated background lives in `src/components/BackgroundArt.tsx` and the end of `src/styles.css`. TSC has its own category page at `/category/tsc` (every category has one).
+There is no offline "demo mode". If the Supabase variables are missing, the site still shows the public catalogue but says online requests are unavailable instead of pretending to save data in the browser.
 
-## New categories
-AGPO, Visa Applications, Diaspora Affairs and Email & Account Recovery are in `src/data/catalogue.ts` and `details.ts`. `/account-recovery` is the dedicated recovery form (never collects passwords or codes). `/guides/:slug` holds 13 SEO landing pages (`src/data/landing.ts`). Visa and diaspora pages have country selectors. Search understands phrases (`src/lib/search.ts`). Add a `sitemap.xml` with your real domain before launch.
+## What is where
 
-## Not built yet
-M-Pesa Daraja STK Push (needs a server or Supabase Edge Function holding the secrets), document uploads and private storage, email notifications, customer accounts and dashboard, staff roles beyond admin/staff, audit logs, rate limiting and spam protection. Do these before going live with real customer documents.
+| Path | What it is |
+|---|---|
+| `/` `/services` `/category/:id` `/services/:slug` `/guides/:slug` `/about` | Public site (unchanged design) with live catalogue |
+| `/request`, `/account-recovery` | Request forms (dynamic per-service questions, optional uploads) |
+| `/track` | Ticket tracking: status with ticket number + phone; full details after an SMS code |
+| `/account` | Customer portal: dashboard, tickets, messages, uploads, payments, receipts, documents vault, profile, data rights |
+| `/agent` | Agent workspace: my tickets, department queue, ticket handling |
+| `/admin` | Administrator: overview, tickets, customers, staff, departments, services, payments, reports, reviews/complaints, settings, audit log |
+| `supabase/migrations/` | Versioned SQL migrations (schema, RLS, functions, seed of the original catalogue, legacy data migration) |
+| `supabase/functions/` | Edge Functions: `mpesa-stk-push`, `mpesa-callback`, `mpesa-reconcile`, `notifications-dispatch`, `ticket-documents`, `assistant`, `admin-staff` |
+| `supabase/tests/` | Database test suite (runs every migration on the original schema, then 108 workflow/security assertions) |
+| `docs/` | Audit, design rules, security, deployment, environment, feature status, test results |
+
+## Scripts
+
+| Command | Does |
+|---|---|
+| `npm run dev` / `npm run build` | Develop / type-check, write sitemap, build `dist/` |
+| `npm run test:unit` | Unit tests for Edge Function helpers (Daraja, file checks, templates, assistant) |
+| `npm run test:db` | Database suite against a local PostgreSQL (`PGHOST`, `PGPORT`, `PGUSER` env) |
+| `npm run seed:catalogue` | Regenerates the catalogue seed migration from `src/data/catalogue.ts` |
+
+## Documentation
+
+- `docs/AUDIT.md` – what the original code did, and the security problems found
+- `docs/DESIGN-PRESERVATION.md` – the protected visual identity and the rules for new UI
+- `docs/ARCHITECTURE.md` – data model, ticket workflow, roles, request flow
+- `docs/SECURITY.md` – controls, data protection workflows, operational procedures
+- `docs/DEPLOYMENT.md` – Supabase, Edge Functions, schedules, hosting (Docker / AWS)
+- `docs/ENVIRONMENT.md` – every environment variable and secret
+- `docs/FEATURE-STATUS.md` – what is done, what needs credentials or approvals, what is still to build
+- `docs/TESTING.md` – what was tested and the results
+
+## Design notes (preserved)
+
+Kenya flag palette (green #006600, red #BB0000, black #0A0A0A, white) lives in `src/styles.css`. The Home page keeps its hero (video on the right, stacked under the text on phones), animated background (`BackgroundArt.tsx`), the two-column scroll showcase (`Showcase.tsx`), agency logos, the BUSY section, hover colour cycling and the floating support button. New sections and portals reuse the same cards, pills, buttons and colours; see `docs/DESIGN-PRESERVATION.md`.
 
 ## Rules this project follows
-No invented government fees, requirements or processing times. Government fees are shown as separate from EHUDUMA's assistance fee. Never collect passwords, PINs or OTPs. EHUDUMA is privately operated and not an official government site.
+
+No invented government fees, requirements or processing times. EHUDUMA's fee is always shown separately from official fees, and only EHUDUMA's fee is collected. Never collect passwords, PINs or OTPs. EHUDUMA is privately operated and not an official government site.

@@ -1,0 +1,108 @@
+ok - bootstrap admin recognised
+ok - role changes are audit-logged with the actor
+ok - the last administrator cannot be demoted (LAST_ADMIN)
+ok - agent cannot escalate own role (FORBIDDEN)
+ok - role column is not writable through the API (permission denied for table profiles)
+ok - ticket reference format EHD-YYYY-NNNNNN: EHD-2026-000001
+ok - submitter receives a short tracking session for immediate uploads/payment
+ok - references are sequential and unique
+ok - consent is required (CONSENT_REQUIRED)
+ok - invalid phone rejected (INVALID_PHONE)
+ok - passwords/PINs are refused server-side (SECRET_DETECTED)
+ok - service form engine enforces required fields (MISSING_FIELD:account_identifier)
+ok - select fields only accept configured options (INVALID_OPTION:travel_purpose)
+ok - anon cannot read tickets
+ok - anon cannot insert tickets directly (permission denied for table tickets)
+ok - anon cannot call service-role functions (permission denied for function svc_prepare_payment)
+ok - unknown form keys are dropped, valid ones kept
+ok - confirmation queued by SMS and email
+ok - ticket routed to the KRA and Tax department
+ok - referral code recorded
+ok - recovery requests start at Awaiting Payment with the KSh 500 fee
+ok - status summary with reference + phone
+ok - wrong phone returns nothing
+ok - OTP request for a non-existent ticket answers identically (no enumeration)
+ok - OTP requested for a real ticket
+ok - only the real ticket produced an SMS code
+ok - wrong code rejected
+ok - correct code returns a session token
+ok - codes are single-use (INVALID_CODE)
+ok - full tracking view with a valid token
+ok - invalid token refused (SESSION_EXPIRED)
+ok - code present until the SMS is dispatched
+ok - repeated lookups of one reference are rate limited (RATE_LIMITED)
+ok - OTP requests are rate limited per reference (RATE_LIMITED)
+ok - visa agent cannot see a KRA ticket
+ok - visa agent cannot update a KRA ticket (FORBIDDEN)
+ok - without MFA (aal1) staff permissions are withheld
+ok - KRA agent sees the ticket in the department queue
+ok - agent cannot update an unassigned department ticket (FORBIDDEN)
+ok - agent cannot assign tickets to others (FORBIDDEN)
+ok - 6. agent assigned (status Assigned)
+ok - invalid transitions are refused (INVALID_TRANSITION: In Progress -> Refunded)
+ok - payment cannot be requested before a fee is set (FEE_REQUIRED)
+ok - 7. customer sees the public comment
+ok - customer sees the agent display name
+ok - internal notes are never shown to customers
+ok - 8. outstanding requirements visible to the customer
+ok - 9. guest upload authorised by tracking session
+ok - a token for one ticket cannot upload to another (FORBIDDEN)
+ok - customers are stopped from sending PINs (SECRET_DETECTED)
+ok - disallowed file types rejected by the database (new row for relation "documents" violates check constraint "documents_mime_type_check")
+ok - 11. completion notification queued
+ok - completed_at recorded
+ok - 12. customer authorised to download the deliverable
+ok - download without identity refused (FORBIDDEN)
+ok - document access is logged
+ok - review offered after completion
+ok - one review per ticket (ALREADY_REVIEWED)
+ok - opted-in review appears as a genuine testimonial with initials only
+ok - 14. admin sees the full history (12 events)
+ok - internal notes visible to staff
+ok - staff view never exposes storage paths
+ok - history cannot be edited through the API (permission denied for table ticket_status_history)
+ok - history cannot be edited even with the service role (APPEND_ONLY: ticket_status_history rows cannot be changed or deleted)
+ok - audit log is append-only (APPEND_ONLY: audit_logs rows cannot be changed or deleted)
+ok - staff can never mark a ticket paid by hand (FORBIDDEN_TRANSITION: Awaiting Payment -> Payment Confirmed)
+ok - payment amount comes from the database
+ok - payment failure recorded (cancelled)
+ok - failed payment leaves ticket awaiting payment
+ok - unverified success callbacks are not trusted (UNVERIFIED_PAYMENT)
+ok - verified payment accepted
+ok - duplicate callback ignored
+ok - duplicate callbacks counted
+ok - exactly one paid payment
+ok - ticket moved to Payment Confirmed
+ok - receipt number issued
+ok - cannot pay twice (PAYMENT_NOT_DUE)
+ok - underpayment is not accepted as paid
+ok - the requester cannot process their own refund (FOUR_EYES)
+ok - refund processed and ticket Refunded
+ok - refund notification queued
+ok - agents cannot request refunds (FORBIDDEN)
+ok - customer opens own ticket
+ok - customer dashboard counts own tickets
+ok - customer cannot open another customer's ticket
+ok - customer row-level isolation on tickets
+ok - customer sees only own customer record
+ok - customers cannot read admin reports (FORBIDDEN)
+ok - customers cannot open the staff view (FORBIDDEN)
+ok - claiming guest requests needs a verified phone (PHONE_NOT_VERIFIED)
+ok - phone verified by SMS code
+ok - guest request linked to the verified account
+ok - claimed ticket visible in the account
+ok - data portability export includes the customer's tickets
+ok - admin overview counts every ticket (2 legacy + 4 new)
+ok - revenue reported net of refunds
+ok - daily report covers the range
+ok - agents cannot read admin reports (FORBIDDEN)
+ok - agent dashboard shows own completed work
+ok - agents cannot create services (new row violates row-level security policy for table "services")
+ok - archived services disappear from the public catalogue
+ok - public catalogue readable by visitors
+ok - legacy request tracked with its original reference
+ok - failed send is retried with back-off
+ok - successful send recorded
+ok - delivery attempts logged
+ok - one-time codes scrubbed after sending
+ok - 40 concurrent submissions produced 40 unique sequential references
